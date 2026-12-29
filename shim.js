@@ -121,7 +121,7 @@
     if (!b || b.app !== 'giborizia' || b.v !== 1 || !b.docs || typeof b.docs !== 'object' || !Array.isArray(b.blobs)) throw new Error('format');
     const docs = Object.entries(b.docs).filter(([k, v]) => /^(data\/users\/me|owner)\//.test(k) && v && typeof v === 'object');
     if (!docs.length) throw new Error('empty');
-    return { docs, blobs: b.blobs.map(x => { if (!/^[A-Za-z0-9_-]{8,64}$/.test(x.id) || !/^image\//.test(x.type)) throw new Error('format'); return [x.id, { type: x.type, buf: unb64(x.data) }]; }) };
+    return { docs, base: plain(b.base) ? b.base : {}, blobs: b.blobs.map(x => { if (!/^[A-Za-z0-9_-]{8,64}$/.test(x.id) || !/^image\//.test(x.type)) throw new Error('format'); return [x.id, { type: x.type, buf: unb64(x.data) }]; }) };
   }
   const weightsIn = docs => { const d = (docs.find(([k]) => k === 'data/users/me/despair') || [])[1]; return Object.keys((d && d.weights) || {}).length; };
   const tally = (docs, blobs) => weightsIn(docs) + ' משקלים, ' + docs.filter(([k]) => /\/gym\/log\//.test(k)).length + ' אימונים, ' + blobs.length + ' תמונות';
@@ -134,8 +134,10 @@
         const d = t.objectStore('docs'), p = t.objectStore('blobs');
         b.docs.forEach(([k, v]) => { const q = d.get(k); q.onsuccess = () => {
           const l = q.result; if (l === undefined) { d.put(v, k); return; }
-          const m = merge(undefined, l, v, few ? 'remote' : 'local');
-          ['weights', 'cal', 'w'].forEach(n => { if (plain(l[n]) && plain(v[n])) m[n] = merge(undefined, l[n], v[n], 'local'); });
+          // a file can say what an earlier one held, so what changed since then is told apart from what is only older here
+          const from = few ? undefined : b.base[k];
+          const m = merge(from, l, v, few ? 'remote' : 'local');
+          if (from === undefined) ['weights', 'cal', 'w'].forEach(n => { if (plain(l[n]) && plain(v[n])) m[n] = merge(undefined, l[n], v[n], 'local'); });
           d.put(m, k);
         }; });
         b.blobs.forEach(([k, v]) => p.put(v, k));
