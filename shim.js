@@ -3,6 +3,8 @@
   const DB = 'giborizia', ME = 'me';
   let loaded = null;
   try { loaded = sessionStorage.getItem('gib-imported'); if (loaded) { sessionStorage.removeItem('gib-imported'); localStorage.clear(); } } catch (e) {}
+  // phones and tablets get still pictures; a computer gets the full look
+  window.gibTouch = () => matchMedia('(pointer: coarse)').matches;
   let frozen = false;
   // a phone drops the link to its storage while the app is in the background, so every use can open it again and repeat what did not go through
   const store = (name, make) => {
@@ -169,6 +171,27 @@
     location.replace(location.pathname);
   }
 
+  // on a computer: a real full screen, remembered for the next entrance, and the browser's own bar in the colour of the background
+  function desk() {
+    const root = document.documentElement, bs = [...document.querySelectorAll('[data-fs]')], inst = document.getElementById('inBtn'), KEY = 'gib-full';
+    const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement), go = root.requestFullscreen || root.webkitRequestFullscreen, out = document.exitFullscreen || document.webkitExitFullscreen;
+    const want = v => { try { if (v === undefined) return localStorage.getItem(KEY) === '1'; localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} };
+    const enter = () => { const p = go.call(root); if (p && p.catch) p.catch(() => {}); };
+    if (go) {
+      const label = () => bs.forEach(b => { b.querySelector('span').textContent = isFull() ? 'יציאה ממסך מלא' : 'מסך מלא'; });
+      bs.forEach(b => { b.hidden = false; b.addEventListener('click', () => { if (isFull()) { want(false); out.call(document); } else { want(true); enter(); } }); });
+      ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, label));
+      document.getElementById('splash').addEventListener('click', e => { if (want() && !isFull() && e.target.closest('.go')) enter(); }, true);
+    }
+    let offer = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; inst.hidden = false; });
+    window.addEventListener('appinstalled', () => { inst.hidden = true; });
+    inst.addEventListener('click', () => { if (offer) { offer.prompt(); offer = null; inst.hidden = true; } });
+    const meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#0f1317' }));
+    const tint = () => { const h = window.GIB_HEN && GIB_HEN.list.find(x => x.id === root.dataset.hen); meta.content = (h && ((root.hasAttribute('data-hen-dark') && h.dm && h.dm.bg) || h.bg)) || '#0f1317'; };
+    new MutationObserver(tint).observe(root, { attributes: true, attributeFilter: ['data-hen', 'data-hen-dark'] }); tint();
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     // the screen underneath is not drawn while another one covers it
     const wrap = document.querySelector('.wrap'), splash = document.getElementById('splash'), apps = ['tasksApp', 'schedApp', 'journalApp', 'monthsApp', 'gymApp'].map(i => document.getElementById(i));
@@ -177,6 +200,7 @@
       wrap.style.opacity = app || first ? '0' : ''; splash.style.opacity = app ? '0' : '';
     };
     const eye = new MutationObserver(cover); [splash, ...apps].forEach(e => eye.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] })); cover();
+    if (!gibTouch()) desk();
     const $ = id => document.getElementById(id), box = $('bkBox'), say = t => { $('bkNote').textContent = t; }, first = $('bkFirst');
     const look = () => holds().then(h => { $('bkHave').textContent = 'במכשיר הזה יש ' + h.text + '.'; first.hidden = !h.few; }, () => {});
     const close = () => { box.hidden = true; $('bkBtn').focus({ preventScroll: true }); };

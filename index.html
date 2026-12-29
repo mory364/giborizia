@@ -979,30 +979,30 @@ html body, html body #tasksApp {
 @media (max-width:420px){#tasksApp .wd b{font-size:14px}#tasksApp .wd .wl{font-size:12px}#tasksApp .t-sheet{padding:14px 12px 10px}#tasksApp .dhead h2{font-size:24px}}
 @media (prefers-reduced-motion:reduce){#tasksApp .ring .fg{transition:none}}
 /* iOS-like finish: the device's system font, large rounded cards, frosted surfaces, pill buttons, filled fields */
-:root { --ios-r: 18px; --ios-glass: color-mix(in srgb, var(--sheet) 88%, transparent); --ios-fill: color-mix(in srgb, var(--ink) 7%, transparent);
+:root { --ios-r: 18px; --ios-glass: color-mix(in srgb, var(--sheet) var(--glass), transparent); --ios-fill: color-mix(in srgb, var(--ink) 7%, transparent);
   --ios-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.10);
   --display: -apple-system, BlinkMacSystemFont, system-ui, "Assistant", sans-serif; --body: -apple-system, BlinkMacSystemFont, system-ui, "Assistant", sans-serif; }
 body { -webkit-font-smoothing: antialiased; }
 h1, .dialog-head h2, #tasksApp .t-head h2.t-title, #splash h2 { font-weight: 600; letter-spacing: -.02em; }
 .stat b { font-weight: 700; letter-spacing: -.02em; }
 .sheet, :root[data-palette] .sheet, :root[data-palette="deep"] .sheet { border: none; border-radius: var(--ios-r); background: var(--ios-glass);
-  backdrop-filter:none; box-shadow: var(--ios-shadow); }
-.photos-btn, .home-btn { border: none; border-radius: 999px; background: var(--ios-glass); backdrop-filter:none; box-shadow: var(--ios-shadow); padding: 8px 16px; font-weight: 600; color: var(--ink); }
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--ios-shadow); }
+.photos-btn, .home-btn { border: none; border-radius: 999px; background: var(--ios-glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--ios-shadow); padding: 8px 16px; font-weight: 600; color: var(--ink); }
 input.kg, :root[data-palette] input.kg { border: none; border-radius: 10px; background: var(--ios-fill); }
 .wbadge { box-shadow: 0 4px 14px rgba(0,0,0,.2); }
-.overlay { background: rgba(0,0,0,.28); backdrop-filter:none; }
-.dialog { border: none; border-radius: 22px; background: var(--ios-glass); backdrop-filter:none; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.overlay { background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.dialog { border: none; border-radius: 22px; background: var(--ios-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 .dialog-head button, .goal-box button, #pop button, #calPop .pop-actions button, #calPop .cal-kind button, .foot button { border: none; border-radius: 999px; background: var(--ios-fill); padding: 7px 14px; }
 #pop button.primary, #calPop .pop-actions button.primary, #pop button.wo-btn[aria-pressed="true"] { background: var(--today); color: var(--on-accent); }
 #calPop .cal-kind button.over[aria-checked="true"] { background: var(--marker); color: #fff; }
 #calPop .cal-kind button.bal[aria-checked="true"] { background: var(--good); color: #fff; }
-#pop, #calPop { border: none; border-radius: 16px; background: var(--ios-glass); backdrop-filter:none; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+#pop, #calPop { border: none; border-radius: 16px; background: var(--ios-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 #pop textarea, #calPop input, .ph-add select { border: none; border-radius: 10px; background: var(--ios-fill); }
 #splash .go { box-shadow: 0 6px 20px rgba(0,0,0,.25); }
-#tasksApp .t-sheet { border: none; border-radius: var(--ios-r); background: var(--ios-glass); backdrop-filter:none; box-shadow: var(--ios-shadow); }
+#tasksApp .t-sheet { border: none; border-radius: var(--ios-r); background: var(--ios-glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--ios-shadow); }
 #tasksApp .wd { border: none; border-radius: 14px; background: var(--ios-glass); box-shadow: var(--ios-shadow); }
 #tasksApp .wd.today { box-shadow: inset 0 0 0 2px var(--blue), var(--ios-shadow); }
-#tasksApp .back, #tasksApp .pill, #tasksApp .icon { border: none; background: var(--ios-glass); backdrop-filter:none; box-shadow: var(--ios-shadow); }
+#tasksApp .back, #tasksApp .pill, #tasksApp .icon { border: none; background: var(--ios-glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--ios-shadow); }
 #tasksApp form input, #tasksApp .edit { border: none; border-radius: 12px; background: var(--ios-fill); }
 #tasksApp form button { border-radius: 12px; }
 #tasksApp .chk { border-radius: 50%; }
@@ -1013,7 +1013,7 @@ input.kg, :root[data-palette] input.kg { border: none; border-radius: 10px; back
 /* photos: rounded frames, a frosted date + weight label on each photo, the change between them as a pill */
 .compare .frame, #photos .compare .frame { border: none; border-radius: 18px; box-shadow: var(--ios-shadow); background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .ph-tag { position: absolute; inset-inline-start: 10px; top: 10px; z-index: 2; display: grid; padding: 8px 12px; border-radius: 14px; pointer-events: none;
-  background: rgba(0,0,0,.42); backdrop-filter:none; color: #fff; text-align: start; }
+  background: rgba(0,0,0,.42); -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); color: #fff; text-align: start; }
 .ph-tag b { font: 700 24px/1.05 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .ph-tag b small { font-size: 12px; font-weight: 600; opacity: .8; margin-inline-start: 3px; letter-spacing: 0; }
 .ph-tag span { font-size: 12.5px; font-weight: 600; opacity: .85; font-variant-numeric: tabular-nums; }
@@ -1091,7 +1091,7 @@ td { transition: background-color .25s ease; }
 @keyframes ios-glow { 0%, 100% { box-shadow: inset 0 0 0 2px var(--today); } 50% { box-shadow: inset 0 0 0 2px var(--today), 0 0 0 5px color-mix(in srgb, var(--today) 25%, transparent); } }
 td.done .x path { stroke-dasharray: 2400; animation: ios-draw .7s cubic-bezier(.3,.7,.2,1) both; }
 .wbadge:not([hidden]) { animation: ios-bounce .42s cubic-bezier(.2,.8,.2,1) both; }
-td.today { box-shadow: inset 0 0 0 2px var(--today); }
+td.today { animation: ios-glow 2.8s ease-in-out infinite; } @media (pointer:coarse){td.today { box-shadow: inset 0 0 0 2px var(--today); }}
 #grid tr { animation: ios-row .45s cubic-bezier(.2,.8,.2,1) both; }
 #grid tr:nth-child(2) { animation-delay: .04s; } #grid tr:nth-child(3) { animation-delay: .08s; } #grid tr:nth-child(4) { animation-delay: .12s; }
 #grid tr:nth-child(5) { animation-delay: .16s; } #grid tr:nth-child(6) { animation-delay: .2s; } #grid tr:nth-child(7) { animation-delay: .24s; }
@@ -1131,7 +1131,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--today); }
 #schedApp .s-head h2{margin:0;font:600 clamp(36px,9vw,56px)/1 var(--display);letter-spacing:-.02em}
 #schedApp .s-sub{font-size:15px;color:var(--muted)}
 #schedApp .back{font:600 15px var(--body);color:var(--ink);border:none;border-radius:999px;padding:8px 16px;cursor:pointer;
-  background:var(--ios-glass);backdrop-filter:none;box-shadow:var(--ios-shadow)}
+  background:var(--ios-glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--ios-shadow)}
 #schedApp .back:focus-visible{outline:2px solid var(--today);outline-offset:2px}
 #schedApp .s-days{display:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 #schedApp .s-day{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:8px 2px;border-radius:14px;font-weight:700;font-size:15px;
@@ -1139,7 +1139,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--today); }
 #schedApp .s-day.today{color:var(--today)}
 #schedApp .s-day[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--today),var(--ios-shadow)}
 #schedApp .s-day:focus-visible{outline:2px solid var(--today);outline-offset:2px}
-#schedApp .s-sheet{border-radius:var(--ios-r);background:var(--ios-glass);backdrop-filter:none;
+#schedApp .s-sheet{border-radius:var(--ios-r);background:var(--ios-glass);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
   box-shadow:var(--ios-shadow);overflow:auto;max-height:calc(100dvh - 190px)}
 #schedApp table{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;table-layout:fixed}
 #schedApp th,#schedApp td{height:auto;border:none;padding:3px;background:none;vertical-align:top;box-shadow:none}
@@ -1185,7 +1185,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--today); }
 #journalApp .j-head h2{margin:0;font:600 clamp(36px,9vw,56px)/1 var(--display);letter-spacing:-.02em}
 #journalApp .j-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #journalApp .j-btn,#journalApp .back{font:600 15px var(--body);color:var(--ink);border:none;border-radius:999px;padding:8px 16px;cursor:pointer;
-  background:var(--ios-glass);backdrop-filter:none;box-shadow:var(--ios-shadow)}
+  background:var(--ios-glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--ios-shadow)}
 #journalApp .j-btn:disabled{opacity:.4;cursor:default}
 #journalApp .j-btn[aria-pressed="true"]{background:var(--today);color:var(--on-accent)}
 #journalApp :focus-visible{outline:2px solid var(--today);outline-offset:2px}
@@ -1266,7 +1266,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--today); }
 #journalApp .j-foot2{display:flex;justify-content:center;font:400 13px var(--body);color:var(--muted)}
 #journalApp .j-foot2 .warn{color:var(--marker)}
 /* browsing the days: a month of days (written ones marked), and the month's written pages with their first words */
-#journalApp .j-index{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.45);backdrop-filter:none;
+#journalApp .j-index{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   padding:max(16px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 #journalApp .j-index[hidden]{display:none}
 #journalApp .j-index:not([hidden]){animation:ios-fade .2s ease-out}
@@ -1325,12 +1325,12 @@ td.today { box-shadow: inset 0 0 0 2px var(--today); }
 :is(#monthsApp,#gymApp) .m-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 16px}
 :is(#monthsApp,#gymApp) .m-head h2{margin:0;font:600 clamp(36px,9vw,56px)/1 var(--display);letter-spacing:-.02em}
 :is(#monthsApp,#gymApp) .back,:is(#monthsApp,#gymApp) .m-arrow{font:600 15px var(--body);color:var(--ink);border:none;border-radius:999px;padding:8px 16px;cursor:pointer;
-  background:var(--ios-glass);backdrop-filter:none;box-shadow:var(--ios-shadow)}
+  background:var(--ios-glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--ios-shadow)}
 :is(#monthsApp,#gymApp) .m-arrow{width:44px;height:44px;padding:0;font-size:18px}
 :is(#monthsApp,#gymApp) .m-arrow:disabled{opacity:.35;cursor:default}
 :is(#monthsApp,#gymApp) :focus-visible{outline:2px solid var(--today);outline-offset:2px}
 :is(#monthsApp,#gymApp) .m-card{display:grid;gap:14px;padding:16px;border-radius:var(--ios-r);background:var(--ios-glass);
-  backdrop-filter:none;box-shadow:var(--ios-shadow)}
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--ios-shadow)}
 :is(#monthsApp,#gymApp) .m-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
 :is(#monthsApp,#gymApp) .m-nav b{font:700 22px var(--display)}
 /* the calendar is the main table's own look (.sheet, td, .date, .wbadge, input.kg, .x), so it follows every palette */
@@ -1490,7 +1490,7 @@ html[data-hen][data-hen-dark]:root{color-scheme:dark;--good:#56d99b;--marker:#ff
 #henArt img.low{object-position:50% 100%}
 html[data-hen] body{background:none}
 html[data-hen] body :is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp,#splash){background:none}
-html[data-hen] body *{backdrop-filter:none}
+html[data-hen] body *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html[data-hen] body{-webkit-font-smoothing:auto}
 
 /* titles: cut letters, each at its own angle, thick ink edge and a hard drop */
@@ -2054,7 +2054,8 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 #monthsApp .m-mirror .stat{justify-items:start;text-align:start}
 #monthsApp .m-mirror .stat.left{justify-items:center}
 @media (max-width:480px){#monthsApp .m-mirror :is(.side-row,.stats){justify-content:flex-start;gap:12px 20px}#monthsApp .m-mirror .stat b{font-size:30px}#monthsApp .m-mirror .stat .unit{font-size:.5em}#monthsApp .m-mirror{gap:22px}}
-*,*::before,*::after{animation:none!important;transition:none!important}#splash .rule{width:120px}.hen-fig img{opacity:1}
+:root{--glass:72%}
+@media (pointer:coarse){:root{--glass:88%}*,*::before,*::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}#splash .rule{width:120px}.hen-fig img{opacity:1}}
 </style>
 </head>
 <body>
@@ -2071,13 +2072,13 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
     <div class="goal" id="splashGoal" hidden><img alt="תמונת המטרה"><span>המטרה</span></div>
     <div class="go-row"><button id="splashGo" class="go" type="button">כניסה</button><button class="go tasks-go" type="button" data-open-tasks>משימות</button><button class="go tasks-go" type="button" data-open-sched>לו״ז</button><button class="go tasks-go" type="button" data-open-journal>יומן</button><button class="go tasks-go" type="button" data-open-months>חודשים</button><button class="go tasks-go" type="button" data-open-gym>אימונים</button></div>
   </div>
-  <div class="swatches" role="radiogroup" aria-label="צבעים"><div class="row" id="swRow"></div><div class="name" id="swName"></div><div class="icon-pair"><button class="art-btn" id="artBtn" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"><img alt=""></button><button class="icon-btn" id="iconBtn" type="button" aria-haspopup="dialog"><span>החלפת אייקון</span></button><button class="icon-btn" id="bkBtn" type="button" aria-haspopup="dialog"><span>סנכרון וגיבוי</span></button></div></div>
+  <div class="swatches" role="radiogroup" aria-label="צבעים"><div class="row" id="swRow"></div><div class="name" id="swName"></div><div class="icon-pair"><button class="art-btn" id="artBtn" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"><img alt=""></button><button class="icon-btn" id="iconBtn" type="button" aria-haspopup="dialog"><span>החלפת אייקון</span></button><button class="icon-btn" id="bkBtn" type="button" aria-haspopup="dialog"><span>סנכרון וגיבוי</span></button><button class="icon-btn" data-fs type="button" hidden><span>מסך מלא</span></button><button class="icon-btn" id="inBtn" type="button" hidden><span>התקנה במחשב</span></button></div></div>
 </div>
 
 <div class="wrap" dir="rtl">
   <header>
     <div>
-      <div class="title-row"><h1><button id="logoBtn" class="title-btn" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgS" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></linearGradient><linearGradient id="lgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient></defs><rect class="lg-frame" x="1.5" y="1.5" width="61" height="61" rx="16"/><path class="lg-line" d="M15 21 L27 31 L35 27 L48 43"/><circle class="lg-dot" cx="48" cy="43" r="4.8"/><path class="lg-base" d="M15 51 H49"/></svg></button><button id="titleBtn" class="title-btn" type="button" aria-haspopup="dialog" aria-label="גיבורציה, לחיצה פותחת את גרף הירידה">גיבורציה</button></h1><button id="photosBtn" class="photos-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 h4 l2-3 h6 l2 3 h4 v11 h-18 z"/><circle cx="12" cy="13" r="3.6"/></svg>תמונות</button><button id="homeBtn" class="home-btn" type="button">מסך פתיחה</button><button id="soundBtn" class="home-btn" type="button" aria-pressed="true">צלילים: פועל</button><button class="home-btn" type="button" data-open-tasks>משימות</button><button class="home-btn" type="button" data-open-sched>לו״ז</button><button class="home-btn" type="button" data-open-journal>יומן</button><button class="home-btn" type="button" data-open-months>חודשים</button><button class="home-btn" type="button" data-open-gym>אימונים</button></div>
+      <div class="title-row"><h1><button id="logoBtn" class="title-btn" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lgS" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".5" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></linearGradient><linearGradient id="lgF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient></defs><rect class="lg-frame" x="1.5" y="1.5" width="61" height="61" rx="16"/><path class="lg-line" d="M15 21 L27 31 L35 27 L48 43"/><circle class="lg-dot" cx="48" cy="43" r="4.8"/><path class="lg-base" d="M15 51 H49"/></svg></button><button id="titleBtn" class="title-btn" type="button" aria-haspopup="dialog" aria-label="גיבורציה, לחיצה פותחת את גרף הירידה">גיבורציה</button></h1><button id="photosBtn" class="photos-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 h4 l2-3 h6 l2 3 h4 v11 h-18 z"/><circle cx="12" cy="13" r="3.6"/></svg>תמונות</button><button id="homeBtn" class="home-btn" type="button">מסך פתיחה</button><button class="home-btn" data-fs type="button" hidden><span>מסך מלא</span></button><button id="soundBtn" class="home-btn" type="button" aria-pressed="true">צלילים: פועל</button><button class="home-btn" type="button" data-open-tasks>משימות</button><button class="home-btn" type="button" data-open-sched>לו״ז</button><button class="home-btn" type="button" data-open-journal>יומן</button><button class="home-btn" type="button" data-open-months>חודשים</button><button class="home-btn" type="button" data-open-gym>אימונים</button></div>
       <div class="range">חזרתו של הגיבור - תפקיד, קמפיין, כבוד</div>
       <div class="side-row">
         <div class="stat left"><b id="sLeft">–</b><span>ימים נשארו</span></div>
@@ -2434,7 +2435,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     set(); mq.addEventListener('change', set); new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); })();
   function henBy(id) { return HEN.filter(function (h) { return h.id === id; })[0] || null; }
   function artId(h) { return h.id + (h.dm && h.dk ? '-d' : ''); }
-  function artUrl(h) { return 'art/' + (document.documentElement.hasAttribute('data-hen-blur') ? 'b-' : '') + artId(h) + '.webp'; }
+  function artUrl(h) { return 'art/' + (window.gibTouch() ? '' : 'h') + (window.gibTouch() || document.documentElement.hasAttribute('data-hen-blur') ? '' : '-') + (document.documentElement.hasAttribute('data-hen-blur') ? 'b-' : '') + artId(h) + '.webp'; }
   function henArt(h) { return 'art/t-' + artId(h) + '.webp'; }
   function figUrl(seed, h) { return 'art/f' + ((h && h.sh || '') + '/' + (h && h.hr || '')).replace(/[#\/]/g, '_') + '-' + seed + '.webp'; }
   var ICONS = 32, iconNow = 0;
@@ -2510,7 +2511,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var wear = (h.sh || '') + '/' + (h.hr || '');
     if (f.dataset.wear !== wear) {
       f.dataset.wear = wear; f.innerHTML = '';
-      [4].forEach(function (sd) { var m = document.createElement('img'); m.alt = ''; m.src = figUrl(sd, h); f.appendChild(m); });
+      (window.gibTouch() ? [4] : [4, 9, 15]).forEach(function (sd) { var m = document.createElement('img'); m.alt = ''; m.src = figUrl(sd, h); f.appendChild(m); });
     }
   }
   var PAL_IDS = PALETTES.map(function (x) { return x.id; });
@@ -4711,7 +4712,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   }
   function flushAll() { Object.keys(timers).forEach(save); }
 
-  const calm = () => true;
+  const calm = () => window.gibTouch() || matchMedia('(prefers-reduced-motion: reduce)').matches;
   function still() {
     const c = page.cloneNode(true);
     c.removeAttribute('id'); c.removeAttribute('aria-live'); c.setAttribute('aria-hidden', 'true');
@@ -4731,8 +4732,9 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     stopMic();
     if (timers[cur]) save(cur);
     if (!quiet && window.gSound) window.gSound('page');
-    cur = to; paint(); ta.scrollTop = 0; return Promise.resolve();
+    if (calm()) { cur = to; paint(); ta.scrollTop = 0; return Promise.resolve(); }
     const before = still();
+    cur = to; paint(); ta.scrollTop = 0;
     if (calm() || !wrap.animate) { page.animate && page.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 220 }); return Promise.resolve(); }
     const after = still();
     const W = wrap.clientWidth, H = wrap.clientHeight, N = 12, s = W / N;
