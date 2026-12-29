@@ -2003,7 +2003,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 
 <div id="splash" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
   <div class="inner">
-    <h2 id="splashTitle">ברוך שובך הגיבור</h2>
+    <button id="bkFirst" type="button" hidden><b>עוד אין כאן נתונים</b><span>לחיצה כאן ובחירת הקובץ giborizia-backup.json</span></button><h2 id="splashTitle">ברוך שובך הגיבור</h2>
     <div class="rule" aria-hidden="true"></div>
     <blockquote class="quote" id="splashQuote"></blockquote>
     <p id="splashDays"></p>
@@ -2232,6 +2232,9 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 #bkBox button:disabled{opacity:.5}
 #bkBox button:focus-visible{outline:3px solid #2346C7;outline-offset:2px}
 #bkNote{min-height:24px;margin:12px 0 0!important}
+#bkFirst{display:grid;gap:4px;width:100%;margin:0 0 18px;padding:14px 16px;border:0;border-radius:16px;background:#F7C52B;color:#0d0b0c;font:600 15px/1.4 "Assistant",system-ui,-apple-system,sans-serif;cursor:pointer}
+#bkFirst b{font-size:19px}
+#bkFirst:focus-visible{outline:3px solid #2346C7;outline-offset:2px}
 #topShade{position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);z-index:9999;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.2))}
 </style>
 <div id="topShade" aria-hidden="true"></div>

@@ -1,7 +1,8 @@
 // Everything is kept on this device: documents and photos live in IndexedDB.
 (() => {
   const DB = 'giborizia', ME = 'me';
-  try { if (sessionStorage.getItem('gib-imported')) { sessionStorage.removeItem('gib-imported'); localStorage.clear(); } } catch (e) {}
+  let loaded = null;
+  try { loaded = sessionStorage.getItem('gib-imported'); if (loaded) { sessionStorage.removeItem('gib-imported'); localStorage.clear(); } } catch (e) {}
   let frozen = false;
   const opened = new Promise((ok, no) => {
     const r = indexedDB.open(DB, 1);
@@ -82,6 +83,13 @@
     if (!docs.length) throw new Error('empty');
     return { docs, blobs: b.blobs.map(x => { if (!/^[A-Za-z0-9_-]{8,64}$/.test(x.id) || !/^image\//.test(x.type)) throw new Error('format'); return [x.id, { type: x.type, buf: unb64(x.data) }]; }) };
   }
+  const weightsIn = docs => { const d = (docs.find(([k]) => k === 'data/users/me/despair') || [])[1]; return Object.keys((d && d.weights) || {}).length; };
+  const tally = (docs, blobs) => weightsIn(docs) + ' משקלים, ' + blobs.length + ' תמונות';
+  // nothing worth keeping here yet: no weights, photos, journal pages or workouts
+  const isEmpty = async () => {
+    const docs = await all('docs'), blobs = await tx(['blobs'], 'readonly', t => t.objectStore('blobs').count());
+    return !blobs && !weightsIn(docs) && !docs.some(([k]) => /\/(days|log)\//.test(k));
+  };
   async function importAll(b) {
     frozen = true;
     try {
@@ -90,7 +98,7 @@
         b.docs.forEach(([k, v]) => d.put(v, k)); b.blobs.forEach(([k, v]) => p.put(v, k));
       });
     } catch (e) { frozen = false; throw e; }
-    sessionStorage.setItem('gib-imported', '1');
+    sessionStorage.setItem('gib-imported', tally(b.docs, b.blobs));
     location.replace(location.pathname);
   }
 
@@ -102,9 +110,16 @@
     $('bkBtn').addEventListener('click', () => {
       calm(); say(''); box.hidden = false; $('bkClose').focus({ preventScroll: true });
       // made ahead, because the share sheet only opens straight from a tap
+      prepare();
+    });
+    const prepare = () => {
       ready = null; $('bkOut').disabled = true;
       exportAll().then(f => { ready = f; $('bkOut').disabled = false; }, () => say('לא הצלחתי להכין גיבוי. כדאי לסגור ולפתוח שוב.'));
-    });
+    };
+    const first = $('bkFirst'); let empty = false;
+    isEmpty().then(v => { empty = v; first.hidden = !v; }, () => {});
+    if (loaded) { box.hidden = false; say('הנתונים נטענו: ' + loaded + '.'); prepare(); }
+    first.addEventListener('click', () => { $('bkBtn').click(); $('bkFile').click(); });
     $('bkClose').addEventListener('click', close);
     box.addEventListener('mousedown', e => { if (e.target === box) close(); });
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true);
@@ -122,6 +137,7 @@
     $('bkFile').addEventListener('change', async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
       try { waiting = parse(await f.text()); } catch (x) { calm(); say('זה לא קובץ גיבוי של גיבורציה.'); return; }
+      if (empty && await isEmpty().catch(() => false)) { go(waiting); return; }
       inBtn.textContent = 'בטוח? להחליף הכול';
       say('הטעינה תחליף את כל מה ששמור כאן במה שבקובץ.');
     });
