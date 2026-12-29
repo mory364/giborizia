@@ -174,10 +174,16 @@
       const wait = state.s === 'work'; document.querySelector('#bkFirst b').textContent = wait ? 'מביא את הנתונים שלך…' : 'הנתונים שלך עוד לא כאן'; $('bkFirstFile').hidden = $('bkFirstSync').hidden = wait;
       label.textContent = wait ? 'מסנכרן…' : !conf ? 'סנכרון וגיבוי' : state.s === 'ok' || (state.soft && state.at) ? 'מסונכרן' : state.soft ? 'מסנכרן…' : state.s === 'offline' ? 'אין אינטרנט' : 'לא מסונכרן';
     };
-    $('syOn').addEventListener('click', async () => {
+    $('syForm').addEventListener('submit', async ev => {
+      ev.preventDefault();
       const t = $('syKey').value.trim(); if (!KEY.test(t)) { $('syNote').textContent = 'זה לא נראה כמו מפתח. הוא מתחיל ב-github_pat_'; return; }
       $('syOn').disabled = true; $('syNote').textContent = 'מתחבר…';
-      try { await connect(t); $('syKey').value = ''; await sync(); } catch (e) { show({ s: e.code || 'http' }); }
+      try {
+        await connect(t);
+        // the browser's own password store can keep the key, so another window or a cleared browser fills it in
+        if (window.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: 'giborizia', password: t })).catch(() => {});
+        $('syKey').value = ''; await sync();
+      } catch (e) { show({ s: e.code || 'http' }); }
       $('syOn').disabled = false;
     });
     // the code a phone scans: it carries the key, so it is drawn here, only on request, and goes away by itself
@@ -190,6 +196,7 @@
       $('syCode').innerHTML = q.createSvgTag({ scalable: true, margin: 4 }); qr.hidden = false; qr.scrollIntoView({ block: 'nearest' }); away = setTimeout(hide, 180000);
     });
     $('bkClose').addEventListener('click', hide);
+    $('syCopy').addEventListener('click', () => navigator.clipboard.writeText(conf.token).then(() => { $('syCopy').textContent = 'הועתק. מדביקים במחשב'; setTimeout(() => { $('syCopy').textContent = 'העתקת המפתח למחשב'; }, 6000); }, () => { $('syCopy').textContent = 'ההעתקה לא הצליחה'; }));
     $('syNow').addEventListener('click', () => { state = { s: 'work' }; paint(); sync(); });
     $('syOut').addEventListener('click', async () => {
       if (!sure) { sure = true; $('syOut').textContent = 'בטוח? הנתונים יישארו כאן'; setTimeout(() => { sure = false; $('syOut').textContent = 'ניתוק המכשיר הזה'; }, 4000); return; }
