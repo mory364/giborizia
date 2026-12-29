@@ -583,6 +583,13 @@ td.done .left-n, td.done .date { opacity: .45; }
 .kpi span { font-size: 13px; color: var(--muted); }
 .kpi.down b { color: var(--good); }
 .kpi.up b { color: var(--marker); }
+.dy { margin-top: 18px; font-variant-numeric: tabular-nums; }
+.dy > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.dy span { font-size: 15px; font-weight: 600; }
+.dy span small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.dy > div > b { font: 700 22px/1.2 var(--body); white-space: nowrap; }
+.dy > div > b.ok { color: var(--good); }
+.dy-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 .plot { position: relative; min-width: 0; }
 .plot svg { display: block; width: 100%; height: auto; overflow: visible; }
 .plot .grid line { stroke: var(--line); stroke-width: 1; }
@@ -660,9 +667,12 @@ td.future:not(.next-day) button.cal { visibility: hidden; }
 .stat.calsum.over b { color: var(--marker); }
 .stat.calsum.bal b { color: var(--good); }
 td.done button.cal { opacity: .6; }
-#goalPop { position: absolute; z-index: 20; width: min(220px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px;
+#goalPop { position: absolute; z-index: 20; width: min(256px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px;
   background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 12px 32px rgba(0,0,0,.22); display: grid; gap: 8px; font-family: var(--body); }
+#goalPop label { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; }
+#goalPop p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+#goalPop input[type=date] { font-size: 14px; min-height: 36px; -webkit-appearance: none; appearance: none; }
 #goalPop .pop-head { font-size: 14px; font-weight: 600; }
 #goalPop input { box-sizing: border-box; width: 100%; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--field); color: var(--ink);
   font: 700 18px var(--body); text-align: center; font-variant-numeric: tabular-nums; }
@@ -2055,7 +2065,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
       </div>
     </div>
     <div class="stats">
-      <div class="stat"><b id="sLast">–</b><span>משקל אחרון</span></div>
+      <button class="stat goal-stat" id="sLastBox" type="button" aria-haspopup="dialog"><b id="sLast">–</b><span>משקל אחרון ›</span></button>
       <div class="stat" id="sDeltaBox"><b id="sDelta">–</b><span>חזרה למשקל יעד</span></div>
       <button class="stat goal-stat" id="sGoalBox" type="button" aria-haspopup="dialog" aria-label="שינוי משקל היעד"><b id="sGoal">–</b><span>משקל יעד ✎</span></button>
       <div class="stat" id="sNeedBox"><b id="sNeed">–</b><span id="sNeedLbl">צריך לרדת בשבוע</span></div>
@@ -2076,12 +2086,19 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
   </div>
 </div>
 
+<div id="daily" class="overlay" hidden>
+  <div class="dialog" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
+    <div class="dialog-head"><h2 id="dailyTitle">דיווח יומי</h2><button id="dailyClose" type="button">סגירה</button></div>
+    <div id="dailyBody"></div>
+  </div>
+</div>
+
 <div id="chart" class="overlay" hidden>
   <div class="dialog" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="chartTitle">
     <div class="dialog-head"><h2 id="chartTitle">גרף ירידה</h2><button id="chartClose" type="button">סגירה</button></div>
     <div class="kpis" id="kpis"></div>
     <div class="plot" id="plot"></div>
-    <div class="plot-key">קו ירוק מקווקו: משקל היעד · קו כחול מקווקו: לאן מגיעים עד 24.2 בקצב של השבועות האחרונים</div>
+    <div class="plot-key">קו ירוק מקווקו: משקל היעד · קו כחול מקווקו: לאן מגיעים עד <span id="plotEnd">24.2</span> בקצב של השבועות האחרונים</div>
     <details class="tbl"><summary>כל השקילות בטבלה</summary><table><thead><tr><th>תאריך</th><th>משקל</th><th>שינוי מההתחלה</th></tr></thead><tbody id="tblBody"></tbody></table></details>
   </div>
 </div>
@@ -2316,8 +2333,10 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 </div>
 
 <div id="goalPop" dir="rtl" role="dialog" aria-modal="false" aria-labelledby="goalHead" hidden>
-  <div class="pop-head" id="goalHead">משקל יעד</div>
-  <input id="goalNum" inputmode="decimal" autocomplete="off" aria-label="משקל יעד בק״ג">
+  <div class="pop-head" id="goalHead">המטרה שלי</div>
+  <label>משקל יעד<input id="goalNum" inputmode="decimal" autocomplete="off" aria-label="משקל יעד בק״ג"></label>
+  <label>תאריך יעד<input id="goalDate" type="date"></label>
+  <p>שינוי מחשב מחדש את הצ׳ק־אינים מהיום והלאה.</p>
   <div class="pop-actions">
     <button id="goalSave" class="primary" type="button">שמירה</button>
     <button id="goalClose" type="button">סגירה</button>
@@ -2355,7 +2374,8 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t":"#1f6fd1","on":"#ffffff","a":"#1f6fd1","ao":"#ffffff","b":"#c8361f","k":0,"low":0,"grp":"c","ink":"#1f252d","mu":"#6b7480","pp":"#f3f4f7","sh":"#1f6fd1","dm":{"bg":"#14171b","dk":1,"t":"#6aa8ff","on":"#ffffff","a":"#6aa8ff","ao":"#ffffff","b":"#ff6a4d","ink":"#e6e9ed","mu":"#8d96a2","pp":"#1a1d23","sh":"#6aa8ff"}},{"id":"c-deep","n":"כחול עמוק","bg":"#001233","dk":1,"t":"#0466c8","on":"#ffffff","a":"#0466c8","ao":"#ffffff","b":"#3ddc97","k":0,"low":0,"grp":"c","ink":"#e9eef7","mu":"#979dac","pp":"#00102d","sh":"#4d9bf0"},{"id":"c-purple","n":"סגול גשום","bg":"#1c0a4a","dk":1,"t":"#4cc9f0","on":"#1c0a4a","a":"#4cc9f0","ao":"#1c0a4a","b":"#b9a6e8","k":0,"low":0,"grp":"c","pp":"#270f65","ink":"#f6efff","mu":"#b9a6e8","sh":"#4cc9f0"},{"id":"c-gold","n":"זהב","bg":"#1f1000","dk":1,"t":"#ff9a1f","on":"#1f1000","a":"#ff9a1f","ao":"#1f1000","b":"#ffd000","k":0,"low":0,"grp":"c","ink":"#fff3d6","mu":"#d9a85c","pp":"#281500","sh":"#ff9a1f"},{"id":"c-ocean","n":"אוקיינוס","bg":"#020230","dk":1,"t":"#48cae4","on":"#020230","a":"#48cae4","ao":"#020230","b":"#90e0ef","k":0,"low":0,"grp":"c","ink":"#e7fbff","mu":"#90d4e6","pp":"#030848","sh":"#48cae4"},{"id":"c-spring","n":"אביב","bg":"#04201a","dk":1,"t":"#80b918","on":"#04201a","a":"#80b918","ao":"#04201a","b":"#ffff3f","k":0,"low":0,"grp":"c","ink":"#effae0","mu":"#a3c98a","pp":"#082a20","sh":"#a6e05a"},{"id":"c-pink","n":"ורוד","bg":"#24050f","dk":1,"t":"#ff5c8a","on":"#24050f","a":"#ff5c8a","ao":"#24050f","b":"#ff99ac","k":0,"low":0,"grp":"c","ink":"#ffe3ea","mu":"#f597aa","pp":"#300717","sh":"#ff5c8a"},{"id":"skpalms","n":"דקלים בשקיעה","bg":"#D23A33","dk":1,"t":"#FFB23E","on":"#0d0b0c","a":"#FFC24A","ao":"#0d0b0c","b":"#E2483A","k":0,"sh":"#F2603C","low":0,"grp":"sky"},{"id":"skpeaks","n":"פסגות בשקיעה","bg":"#B98AA6","dk":1,"t":"#FF9A6B","on":"#0d0b0c","a":"#FFB98F","ao":"#0d0b0c","b":"#A9A0C4","k":0,"sh":"#E8683A","low":0,"grp":"sky"},{"id":"sklake","n":"הרים ואגם","bg":"#4A95C9","dk":0,"t":"#A80030","on":"#fff","a":"#FF9A6B","ao":"#0d0b0c","b":"#8FCBEA","k":0,"sh":"#D81E4E","low":0,"grp":"sky"},{"id":"skalps","n":"שקיעה בהרים","bg":"#7DB9B2","dk":0,"t":"#A8430F","on":"#fff","a":"#F9B44E","ao":"#0d0b0c","b":"#7DB9B2","k":0,"sh":"#F9B44E","low":0,"grp":"sky"},{"pp":"#1D1536","id":"skdusk","n":"בין ערביים","bg":"#1B1A3C","dk":1,"t":"#AC8BF5","on":"#0d0b0c","a":"#D2C0FF","ao":"#0d0b0c","b":"#A47BD0","k":0,"sh":"#F29BB4","low":0,"grp":"sky"},{"id":"skstars","n":"שמי לילה","bg":"#14152B","dk":1,"t":"#A9C1F0","on":"#0d0b0c","a":"#F6E7B0","ao":"#0d0b0c","b":"#5E7FC4","k":0,"sh":"#A9C1F0","low":0,"grp":"sky"},{"id":"sksunset","n":"שקיעה","bg":"#F0782A","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F0782A","k":0,"sh":"#F0782A","low":0,"grp":"sky"},{"id":"sknight","n":"לילה וכוכבים","bg":"#10143F","dk":1,"t":"#F4C22B","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#44B2E2","k":0,"sh":"#F4C22B","low":0,"grp":"sky"},{"id":"sksunrise","n":"זריחה","bg":"#E77F89","dk":0,"t":"#A92648","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#16A394","k":0,"sh":"#F4C22B","low":0,"grp":"sky"},{"id":"skpink","n":"עננים ורודים","bg":"#E77F89","dk":0,"t":"#A92648","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#A994FF","k":0,"sh":"#FF7466","low":0,"grp":"sky"},{"id":"skmoon","n":"ירח מלא","bg":"#2346C7","dk":1,"t":"#44B2E2","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#44B2E2","low":0,"grp":"sky"},{"id":"skrain","n":"גשם","bg":"#16A394","dk":0,"t":"#0C7468","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#E2382B","low":0,"grp":"sky"},{"id":"skstorm","n":"ברק","bg":"#2B1F5E","dk":1,"t":"#F4C22B","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#A994FF","k":0,"sh":"#7B5BD6","low":0,"grp":"sky"},{"id":"sksnow","n":"שלג","bg":"#44B2E2","dk":0,"t":"#2346C7","on":"#fff","a":"#C9291D","ao":"#fff","b":"#F4C22B","k":0,"sh":"#E2382B","low":0,"grp":"sky"},{"id":"skbow","n":"קשת","bg":"#44B2E2","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#E2382B","low":0,"grp":"sky"},{"id":"skdesert","n":"מדבר","bg":"#F4C22B","dk":0,"t":"#C9291D","on":"#fff","a":"#F0782A","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#F0782A","low":0,"grp":"sky"},{"id":"skmount","n":"הרים","bg":"#E77F89","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#A994FF","k":0,"sh":"#2346C7","low":0,"grp":"sky"},{"id":"skbeach","n":"חוף","bg":"#16A394","dk":0,"t":"#0C7468","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F0782A","k":0,"sh":"#16A394","low":0,"grp":"sky"},{"id":"skforest","n":"עצים","bg":"#D6E9A8","dk":0,"t":"#1A6E45","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F0782A","k":0,"sh":"#9CCB3B","low":0,"grp":"sky"},{"id":"skcity","n":"עיר בלילה","bg":"#1D1A57","dk":1,"t":"#F4C22B","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#E77F89","low":0,"grp":"sky"},{"id":"skballoon","n":"כדור פורח","bg":"#F4C22B","dk":0,"t":"#C9291D","on":"#fff","a":"#44B2E2","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#E2382B","low":0,"grp":"sky"},{"id":"skspace","n":"חלל","bg":"#0d0b0c","dk":1,"t":"#E77F89","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#44B2E2","k":0,"sh":"#F0782A","low":0,"grp":"sky"},{"id":"skaurora","n":"זוהר צפוני","bg":"#10143F","dk":1,"t":"#9CCB3B","on":"#0d0b0c","a":"#9CCB3B","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#16A394","low":0,"grp":"sky"},{"id":"skfire","n":"זיקוקים","bg":"#24124F","dk":1,"t":"#E77F89","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#44B2E2","k":0,"sh":"#E2382B","low":0,"grp":"sky"},{"id":"skfield","n":"פרחים","bg":"#1E7B4E","dk":0,"t":"#1A6E45","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#F4C22B","low":0,"grp":"sky"},{"id":"skboats","n":"מפרשית","bg":"#F6F1E4","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E2382B","k":0,"sh":"#44B2E2","low":0,"grp":"sky"},{"id":"brush","n":"מכחול","bg":"#E2382B","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"piano","n":"פסנתר","bg":"#2346C7","dk":0,"t":"#2346C7","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"keys","n":"קלידים","bg":"#F6F1E4","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E2382B","k":0,"low":0},{"id":"vinyl","n":"תקליט","bg":"#F0782A","dk":0,"t":"#B8450C","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"tape","n":"קסטות","bg":"#F4C22B","dk":0,"t":"#C9291D","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"pads","n":"פאדים","bg":"#0d0b0c","dk":1,"t":"#44B2E2","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"low":0},{"id":"wave","n":"גל קול","bg":"#E77F89","dk":0,"t":"#A92648","on":"#fff","a":"#F6F1E4","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0},{"id":"notes","n":"תווים","bg":"#44B2E2","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"mixer","n":"מיקסר","bg":"#1E7B4E","dk":0,"t":"#1A6E45","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0},{"id":"boom","n":"טייפ","bg":"#16A394","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"disco","n":"דיסקו","bg":"#2346C7","dk":1,"t":"#E77F89","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#44B2E2","k":0,"low":0},{"id":"records","n":"אוסף תקליטים","bg":"#F6F1E4","dk":0,"t":"#2346C7","on":"#fff","a":"#44B2E2","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0},{"id":"flames","n":"להבות","bg":"#0d0b0c","dk":1,"t":"#F0782A","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#E2382B","k":0,"low":1},{"id":"tiger","n":"טיגריס","bg":"#F4C22B","dk":0,"t":"#0d0b0c","on":"#F4C22B","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"rays","n":"קרניים","bg":"#16A394","dk":0,"t":"#0C7468","on":"#fff","a":"#F0782A","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0},{"id":"guitars","n":"גיטרות","bg":"#E77F89","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"strings","n":"מיתרים","bg":"#F0782A","dk":0,"t":"#B8450C","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0},{"id":"daw","n":"אולפן","bg":"#1c181f","dk":1,"t":"#E77F89","on":"#0d0b0c","a":"#44B2E2","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0},{"id":"knobs","n":"כפתורים","bg":"#F0782A","dk":0,"t":"#0C7468","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"low":0},{"id":"patch","n":"כבלים","bg":"#F6F1E4","dk":0,"t":"#2346C7","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0},{"id":"upright","n":"פסנתר עומד","bg":"#44B2E2","dk":0,"t":"#B8450C","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"num":3},{"id":"roll","n":"תווים על רשת","bg":"#2346C7","dk":0,"t":"#2346C7","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0,"num":5},{"id":"liveset","n":"חלון תוכנה","bg":"#44B2E2","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"num":6},{"id":"strip","n":"פס ורוד","bg":"#2346C7","dk":0,"t":"#2346C7","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"num":7},{"id":"scribble","n":"קשקוש","bg":"#0d0b0c","dk":1,"t":"#ff7a6b","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#ff7a6b","k":0,"low":0,"num":8},{"id":"heart","n":"לב","bg":"#E77F89","dk":0,"t":"#A92648","on":"#fff","a":"#C9291D","ao":"#fff","b":"#F6F1E4","k":0,"low":0,"num":10},{"id":"clouds","n":"עננים","bg":"#44B2E2","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"sh":"#F4C22B","num":11},{"id":"pianos","n":"קלידים באלכסון","bg":"#E2382B","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"num":12},{"id":"race","n":"דגל מרוצים","bg":"#F0782A","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"sh":"#2346C7","num":14},{"id":"stars","n":"כוכבים","bg":"#2346C7","dk":1,"t":"#F4C22B","on":"#0d0b0c","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"low":0,"num":16},{"id":"leaves","n":"עלים","bg":"#F6F1E4","dk":0,"t":"#1A6E45","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":0,"num":17},{"id":"waves","n":"גלים","bg":"#2346C7","dk":0,"t":"#2346C7","on":"#fff","a":"#44B2E2","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"num":18},{"id":"drips","n":"נזילות","bg":"#E77F89","dk":1,"t":"#E77F89","on":"#0d0b0c","a":"#E77F89","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"num":19},{"id":"splat","n":"כתמי צבע","bg":"#F4C22B","dk":0,"t":"#C9291D","on":"#fff","a":"#44B2E2","ao":"#0d0b0c","b":"#E2382B","k":0,"low":0,"hr":"#E2382B","num":20},{"id":"rainbow","n":"קשת","bg":"#0d0b0c","dk":1,"t":"#44B2E2","on":"#0d0b0c","a":"#E77F89","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":1,"num":21},{"id":"offset","n":"צל כפול","bg":"#F6F1E4","dk":0,"t":"#C9291D","on":"#fff","a":"#44B2E2","ao":"#0d0b0c","b":"#E2382B","k":0,"low":0,"num":22},{"id":"halves","n":"חצי חצי","bg":"#F4C22B","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#F6F1E4","k":0,"low":0,"sh":"#E2382B","num":24},{"id":"barbell","n":"משקולות","bg":"#1E7B4E","dk":0,"t":"#1A6E45","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E77F89","k":0,"low":0,"num":25},{"id":"eq","n":"עמודות","bg":"#0d0b0c","dk":1,"t":"#E77F89","on":"#0d0b0c","a":"#44B2E2","ao":"#0d0b0c","b":"#F4C22B","k":0,"low":1,"num":26},{"id":"alsession","n":"סשן","bg":"#1b171e","dk":1,"t":"#FFC93C","on":"#0d0b0c","a":"#45B3E3","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#F4C22B","low":0,"grp":"al"},{"id":"alarrange","n":"סידור","bg":"#cfc7b6","dk":0,"t":"#C9291D","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#FF7466","k":0,"sh":"#45B3E3","low":0,"grp":"al"},{"id":"alpush","n":"פוש","bg":"#F0782A","dk":0,"t":"#2346C7","on":"#fff","a":"#F0782A","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#18A395","low":0,"grp":"al"},{"id":"aldevices","n":"מכשירים","bg":"#18A395","dk":0,"t":"#137a70","on":"#fff","a":"#E77F89","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#F0782A","low":0,"grp":"al"},{"id":"alwavetable","n":"גלים","bg":"#1b171e","dk":1,"t":"#FF8B7A","on":"#0d0b0c","a":"#A994FF","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#FF7466","low":0,"grp":"al"},{"id":"allaunch","n":"פליי וסטופ","bg":"#1E9E6A","dk":0,"t":"#12744c","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#E2382B","k":0,"sh":"#E77F89","low":0,"grp":"al"},{"id":"aldrumrack","n":"דראם ראק","bg":"#45B3E3","dk":0,"t":"#2346C7","on":"#fff","a":"#E2382B","ao":"#fff","b":"#F4C22B","k":0,"sh":"#1E9E6A","low":0,"grp":"al"},{"id":"alauto","n":"אוטומציה","bg":"#F4C22B","dk":0,"t":"#C9291D","on":"#fff","a":"#45B3E3","ao":"#0d0b0c","b":"#FF7466","k":0,"sh":"#2346C7","low":0,"grp":"al"},{"id":"almixer","n":"מיקסר לייב","bg":"#2346C7","dk":0,"t":"#2346C7","on":"#fff","a":"#9CCB3B","ao":"#0d0b0c","b":"#45B3E3","k":0,"sh":"#E2382B","low":0,"grp":"al"},{"id":"almidi","n":"תווי מידי","bg":"#1b171e","dk":1,"t":"#FF8B7A","on":"#0d0b0c","a":"#F0782A","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#F4C22B","low":0,"grp":"al"},{"id":"lgtracks","n":"רצועות","bg":"#1b171e","dk":0,"t":"#2346C7","on":"#fff","a":"#45B3E3","ao":"#0d0b0c","b":"#9CCB3B","k":0,"sh":"#9CCB3B","low":0,"grp":"lg"},{"id":"lgmixer","n":"ערוצים","bg":"#9CCB3B","dk":1,"t":"#9CCB3B","on":"#0d0b0c","a":"#18A395","ao":"#fff","b":"#F4C22B","k":0,"sh":"#45B3E3","low":0,"grp":"lg"},{"id":"lgsynth","n":"סינתיסייזר","bg":"#E77F89","dk":0,"t":"#B23A52","on":"#fff","a":"#45B3E3","ao":"#0d0b0c","b":"#E77F89","k":0,"sh":"#F4C22B","low":0,"grp":"lg"},{"id":"lgdrummer","n":"מתופף","bg":"#F4C22B","dk":0,"t":"#C9291D","on":"#fff","a":"#E2382B","ao":"#fff","b":"#F4C22B","k":0,"sh":"#2346C7","low":0,"grp":"lg"},{"id":"lgloops","n":"לופים","bg":"#1b171e","dk":1,"t":"#F4C22B","on":"#0d0b0c","a":"#A994FF","ao":"#0d0b0c","b":"#9CCB3B","k":0,"sh":"#7B5BD6","low":0,"grp":"lg"},{"id":"lgeq","n":"איקיו","bg":"#F6F1E4","dk":0,"t":"#2346C7","on":"#fff","a":"#F0782A","ao":"#0d0b0c","b":"#9CCB3B","k":0,"sh":"#F0782A","low":0,"grp":"lg"},{"id":"lgcomp","n":"קומפרסור","bg":"#F0782A","dk":0,"t":"#137a70","on":"#fff","a":"#FF7466","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#F6F1E4","low":0,"grp":"lg"},{"id":"lgsteps","n":"צעדים","bg":"#1b171e","dk":1,"t":"#45B3E3","on":"#0d0b0c","a":"#E77F89","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#E77F89","low":0,"grp":"lg"},{"id":"lgtransport","n":"תצוגת נגינה","bg":"#E2382B","dk":0,"t":"#C9291D","on":"#fff","a":"#9CCB3B","ao":"#0d0b0c","b":"#F4C22B","k":0,"sh":"#45B3E3","low":0,"grp":"lg"},{"id":"lgflex","n":"פלקס","bg":"#45B3E3","dk":0,"t":"#2346C7","on":"#fff","a":"#F4C22B","ao":"#0d0b0c","b":"#45B3E3","k":0,"sh":"#1E9E6A","low":0,"grp":"lg"}],"names":["מכחול","קלידים","פסנתר עומד","אולפן","תווים על רשת","חלון תוכנה","פס ורוד","קשקוש","טיגריס","לב","עננים","קלידים באלכסון","להבות","דגל מרוצים","קרניים","כוכבים","עלים","גלים","נזילות","כתמי צבע","קשת","צל כפול","תקליט","חצי חצי","משקולות","עמודות","בין ערביים","דקלים בשקיעה","פסגות בשקיעה","הרים ואגם","שקיעה בהרים","שמי לילה"]};</script>
 <script>
 (function () {
-  var START = Date.UTC(2026, 11, 20), END = Date.UTC(2027, 1, 24), DAY = 864e5;
+  var START = Date.UTC(2026, 11, 20), END0 = Date.UTC(2027, 1, 24), END = END0, DAY = 864e5;
+  var END_MAX = Date.UTC(2027, 7, 31);      // days are saved as day.month, and months 9-12 mean 2026
   var MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
   var LOCAL = 'despair-14.11.26-23.2.27'; // a storage name, not the dates: keep it, saved days are under it
   var GOAL = 70;
@@ -2464,11 +2484,11 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   var FD_SEED = [];
   
   var DEFAULT_MEALS = ['ארוחת בוקר', 'ארוחת צהריים', 'ארוחת ערב', 'נשנושים'];
-  var state = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, calReset2: 1, wRestore1: 1, wClear1: 1, wipe1: 1, wipe2: 1, wipe3: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '' };
+  var state = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, goalD: '', plan: null, calReset2: 1, wRestore1: 1, wClear1: 1, wipe1: 1, wipe2: 1, wipe3: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '' };
   var keys = [];
   var cells = {};
   var times = {};
-  var chartEl = null, photosEl = null;
+  var chartEl = null, photosEl = null, dailyEl = null, phDay = null;
   var ownerGoals = [], ownerGoalRef = null;
   var goalTurn = 0;
   try { goalTurn = +localStorage.getItem('despair-goal-turn') || 0; localStorage.setItem('despair-goal-turn', String(goalTurn + 1)); } catch (e) {}
@@ -2481,11 +2501,14 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
 
   var now = new Date();
   var today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  var total = Math.round((END - START) / DAY) + 1;
+  var total = 0;
   var grid = document.getElementById('grid');
   var first = START - new Date(START).getUTCDay() * DAY;
-  var last = END + (6 - new Date(END).getUTCDay()) * DAY;
-  var row, week, weeks = [];
+  var weeks = [];
+  function buildGrid() {
+  grid.textContent = ''; keys.length = 0; weeks.length = 0; Object.keys(cells).forEach(function (k) { delete cells[k]; delete times[k]; });
+  total = Math.round((END - START) / DAY) + 1;
+  var last = END + (6 - new Date(END).getUTCDay()) * DAY, row, week;
   for (var t = first; t <= last; t += DAY) {
     var d = new Date(t), wd = d.getUTCDay();
     if (wd === 0) { row = document.createElement('tr'); grid.appendChild(row); week = { keys: [], td: null }; weeks.push(week); }
@@ -2508,7 +2531,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       '<button class="wbadge" type="button" hidden aria-label="עריכת המשקל ב־' + key + '"><b></b><small>ק״ג</small></button>' +
       '<button class="cal" type="button" aria-label="חריגה או איזון בקלוריות ב־' + key + '"></button>' +
       '<svg class="x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0 L0 100" vector-effect="non-scaling-stroke"/></svg>';
-    if (wd === 3) td.insertAdjacentHTML('beforeend', '<span class="plan" role="img" hidden><b></b><small>ק״ג</small></span>');
+    if (wd === 3 || t === END) td.insertAdjacentHTML('beforeend', '<span class="plan" role="img" hidden><b></b><small>ק״ג</small></span>');
     cells[key] = { td: td, plan: td.querySelector('.plan'), btn: td.querySelector('button.day'), dateBtn: td.querySelector('button.date'), input: td.querySelector('input'), badge: td.querySelector('.wbadge'), cal: td.querySelector('button.cal') };
     if (LOCK_FUTURE && t > today + OPEN_AHEAD * DAY) {
       var cf = cells[key];
@@ -2520,6 +2543,9 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     }
     wire(key);
   }
+  if (phDay) fillPhDays();
+  }
+  buildGrid();
 
   function wire(key) {
     var c = cells[key];
@@ -2544,15 +2570,17 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     }
     c.input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(commit, 900); });
     c.input.addEventListener('change', commit);
+    var was = null;
     c.input.addEventListener('blur', function () {
       commit();
+      if (times[key] === today && state.weights[key] != null && state.weights[key] !== was) setTimeout(openDaily, 250);
       var v = state.weights[key]; if (v != null && !c.input.classList.contains('bad')) c.input.value = fmt(v) + KG;
       if (!c.input.classList.contains('bad')) { c.td.classList.remove('editing'); paintBadge(key); }
     });
     c.badge.addEventListener('click', function () {
       c.td.classList.add('editing'); c.badge.hidden = true; c.input.focus(); c.input.select();
     });
-    c.input.addEventListener('focus', function () { c.input.value = bare(c.input.value); });
+    c.input.addEventListener('focus', function () { was = state.weights[key]; c.input.value = bare(c.input.value); });
     c.input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { commit(); c.input.blur(); } });
   }
 
@@ -2563,7 +2591,10 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (v != null) c.badge.querySelector('b').textContent = fmt(v);
   }
 
+  function dayOf(iso) { var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''), t = p ? Date.UTC(+p[1], +p[2] - 1, +p[3]) : NaN; return t > START && t <= END_MAX && isoOf(t) === iso ? t : null; }
   function paint() {
+    var end = dayOf(state.goalD) || END0;
+    if (end !== END) { END = end; buildGrid(); }
     keys.forEach(function (k) {
       paintBadge(k);
       var c = cells[k], on = !!state.done[k];
@@ -2585,6 +2616,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     });
     stats();
     if (chartEl && !chartEl.hidden) drawChart();
+    if (dailyEl && !dailyEl.hidden) drawDaily();
     if (photosEl && !photosEl.hidden) renderPhotos();
     paintGoal();
     drawMini();
@@ -2598,7 +2630,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var sp = document.getElementById('splash'), d = document.getElementById('splashDays');
     function daysText() {
       var left = today < START ? total : Math.max(0, Math.round((END - today) / DAY) + 1);
-      d.textContent = today > END ? 'הגענו ל־24.2' : 'נשארו ' + left + ' ימים';
+      d.textContent = today > END ? 'הגענו ל־' + dkey(END) : 'נשארו ' + left + ' ימים';
     }
     function enter() {
       sp.classList.add('out');
@@ -2657,15 +2689,35 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     return best == null ? null : { k: best, t: keyTime(best), w: all[best] };
   }
 
-  function paintPlan() {
-    var pts = series();
-    keys.forEach(function (k) {
-      var el = cells[k].plan; if (!el) return;
-      var z = pts.filter(function (p) { return p.t < times[k]; }).pop();
-      el.hidden = !z; if (!z) return;
-      var v = fmt(z.w <= GOAL ? GOAL : z.w + (GOAL - z.w) * (times[k] - z.t) / (END - z.t));
-      el.firstChild.textContent = v; el.setAttribute('aria-label', 'לפי היעד, ב־' + k + ' המשקל אמור להיות ' + v + ' ק״ג');
+  var planNew = false, planLive = false;
+  function planSig() { return fmt(GOAL) + '|' + isoOf(END); }
+  function linePt(w, goal, from, t) { return Math.round((w <= goal || t >= END ? goal : w - (w - goal) / ((END - from) / (7 * DAY)) * ((t - from) / (7 * DAY))) * 10) / 10; }
+  function planKeys() { return keys.filter(function (k) { return cells[k].plan; }); }
+  function setPlan() {
+    var old = state.plan, sig = planSig(), pts = series(), z = pts[pts.length - 1];
+    if (old && old.sig === sig || !z) return;
+    var p = { sig: sig, at: isoOf(today), w: z.w, a: {} };
+    if (old) for (var o in old.a) if (keyTime(o) < today) p.a[o] = old.a[o];
+    planKeys().forEach(function (k) {
+      if (times[k] >= today) p.a[k] = linePt(z.w, GOAL, today, times[k]);
+      else if (!old) { var q = pts.filter(function (x) { return x.t < times[k]; }).pop(); if (q) p.a[k] = linePt(q.w, GOAL, q.t, times[k]); }
     });
+    state.plan = p; planNew = true;
+  }
+  function paintPlan() {
+    setPlan();
+    var p = state.plan ? state.plan.a : {};
+    planKeys().forEach(function (k) {
+      var el = cells[k].plan; el.hidden = p[k] == null; if (p[k] == null) return;
+      el.firstChild.textContent = fmt(p[k]); el.setAttribute('aria-label', 'צ׳ק־אין ' + k + ': ' + fmt(p[k]) + ' ק״ג');
+    });
+    if (planNew && planLive) { planNew = false; persist(); }
+  }
+  function streakDays() {
+    var n = 0, at = -1;
+    keys.forEach(function (k, i) { if (state.done[k]) at = i; });
+    for (; at >= 0 && state.done[keys[at]]; at--) n++;
+    return n;
   }
   function stats() {
     paintWeeks(); paintPlan();
@@ -2673,10 +2725,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var n = keys.filter(function (k) { return state.done[k]; }).length;
     var fromToday = today < START ? total : Math.max(0, Math.round((END - today) / DAY) + 1);
     document.getElementById('sLeft').textContent = Math.min(fromToday, total - n);
-    var streak = 0, lastDone = -1;
-    keys.forEach(function (k, i) { if (state.done[k]) lastDone = i; });
-    for (var si = lastDone; si >= 0 && state.done[keys[si]]; si--) streak++;
-    document.getElementById('sStreak').textContent = streak;
+    document.getElementById('sStreak').textContent = streakDays();
     var calSum = 0; keys.forEach(function (ck) { if (state.cal[ck]) calSum += state.cal[ck]; });
     var cb = document.getElementById('sCalBox');
     cb.classList.toggle('over', calSum > 0); cb.classList.toggle('bal', calSum < 0);
@@ -2711,11 +2760,11 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       if (!lw) { nv.textContent = '–'; nb.title = 'כותבים משקל ביום כלשהו והחישוב מופיע'; return; }
       var rem = Math.round((lw.w - GOAL) * 10) / 10;
       if (rem <= 0) { nv.textContent = 'הגעת!'; nb.classList.add('down'); nb.title = ''; return; }
-      var days = Math.round((END - Math.max(lw.t, START)) / DAY) + 1;
+      var days = Math.round((END - today) / DAY);
       if (days <= 0) { withKg(nv, fmt(rem)); nl.textContent = 'נשאר עד היעד'; nb.title = ''; return; }
       var weeks = days / 7, per = Math.round(rem / weeks * 100) / 100;
       withKg(nv, per.toFixed(2).replace(/0$/, ''));
-      nb.classList.add(per > 1 ? 'up' : 'down');
+      nb.classList.add(Math.round(per * 10) / 10 > 1 ? 'up' : 'down');
       nb.title = fmt(rem) + ' ק״ג עד ' + fmt(GOAL) + ' ק״ג, ב־' + days + ' ימים (' + (Math.round(weeks * 10) / 10) + ' שבועות). לפי המשקל של ' + lw.k;
     })();
     var logged = keys.filter(function (k) { return state.weights[k] != null; });
@@ -2740,7 +2789,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     return Date.UTC(mo >= 9 ? 2026 : 2027, mo, +p[0]);
   }
   function clean(s) {
-    var out = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, calReset2: 1, fdSeed1: 1, wRestore1: 1, wClear1: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '', hen: '', henLast: '', henFav: {}, icon: 0, blur: 0 };
+    var out = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, goalD: '', plan: null, calReset2: 1, fdSeed1: 1, wRestore1: 1, wClear1: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '', hen: '', henLast: '', henFav: {}, icon: 0, blur: 0 };
     if (s && typeof s === 'object') {
       for (var k in (s.done || {})) if (okKey(k)) out.done[k] = 1;
       for (var w in (s.weights || {})) if (okKey(w) && typeof s.weights[w] === 'number') out.weights[w] = s.weights[w];
@@ -2759,6 +2808,11 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       for (var wk in (s.workout || {})) if (okKey(wk) && s.workout[wk]) out.workout[wk] = 1;
       if (typeof s.calGoal === 'number' && s.calGoal >= 800 && s.calGoal <= 9000) out.calGoal = Math.round(s.calGoal);
       if (typeof s.goalW === 'number' && s.goalW >= 30 && s.goalW <= 250) out.goalW = Math.round(s.goalW * 10) / 10;
+      if (typeof s.goalD === 'string' && dayOf(s.goalD)) out.goalD = s.goalD;
+      if (s.plan && typeof s.plan === 'object' && typeof s.plan.sig === 'string') {
+        out.plan = { sig: s.plan.sig.slice(0, 60), at: String(s.plan.at || '').slice(0, 10), w: +s.plan.w || 0, a: {} };
+        var pa = s.plan.a || {}; for (var pk in pa) if (/^\d{1,2}\.\d{1,2}$/.test(pk) && typeof pa[pk] === 'number' && pa[pk] >= 20 && pa[pk] <= 400) out.plan.a[pk] = pa[pk];
+      }
       if (!s.calReset2) { out.cal = {}; out.eaten = {}; }
       var nOk = function (v, max) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= max; };
       var nut = function (e) { return { k: nOk(e.k, 20000) ? e.k : 0, p: nOk(e.p, 2000) ? e.p : 0, c: nOk(e.c, 2000) ? e.c : 0, f: nOk(e.f, 2000) ? e.f : 0 }; };
@@ -2812,7 +2866,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!ref) return;
     if (writing) { again = true; return; }
     writing = true;
-    ref.set({ goalW: state.goalW, wipe1: 1, wipe2: 1, wipe3: 1, wRestore1: 1, wClear1: 1, photoW: state.photoW, fdSeed1: 1, food: state.food, foods: state.foods, meals: state.meals, macro: state.macro, water: state.water, waterGoal: state.waterGoal, done: state.done, weights: state.weights, notes: state.notes, cal: state.cal, eaten: state.eaten, steps: state.steps, workout: state.workout, calGoal: state.calGoal, calReset2: 1, photos: state.photos, goal: state.goal, palette: state.palette, hen: state.hen || '', henLast: state.henLast || '', henFav: state.henFav || {}, icon: state.icon || 0, blur: state.blur ? 1 : 0 }).then(function () {
+    ref.set({ goalW: state.goalW, goalD: state.goalD || '', plan: state.plan || null, wipe1: 1, wipe2: 1, wipe3: 1, wRestore1: 1, wClear1: 1, photoW: state.photoW, fdSeed1: 1, food: state.food, foods: state.foods, meals: state.meals, macro: state.macro, water: state.water, waterGoal: state.waterGoal, done: state.done, weights: state.weights, notes: state.notes, cal: state.cal, eaten: state.eaten, steps: state.steps, workout: state.workout, calGoal: state.calGoal, calReset2: 1, photos: state.photos, goal: state.goal, palette: state.palette, hen: state.hen || '', henLast: state.henLast || '', henFav: state.henFav || {}, icon: state.icon || 0, blur: state.blur ? 1 : 0 }).then(function () {
       note('נשמר');
     }).catch(function (e) {
       note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true);
@@ -2825,6 +2879,30 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   document.getElementById('reset').addEventListener('click', function () { state.done = {}; paint(); persist(); });
 
   chartEl = document.getElementById('chart');
+  dailyEl = document.getElementById('daily');
+  function drawDaily() {
+    var box = document.getElementById('dailyBody'), pts = series(), z = pts[pts.length - 1], y = pts[pts.length - 2]; box.textContent = '';
+    function el(tag, cls, text, to) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; (to || box).appendChild(e); return e; }
+    if (!z) { el('p', 'dy-note', 'עוד אין שקילה. כותבים משקל בטבלה והדיווח מופיע.'); return; }
+    var top = el('div', 'kpis');
+    function kpi(v, label, cls, kg) { var k = el('div', 'kpi' + (cls ? ' ' + cls : ''), null, top), b = el('b', '', null, k); if (kg) withKg(b, v); else b.textContent = v; el('span', '', label, k); }
+    var d = y ? Math.round((z.w - y.w) * 10) / 10 : 0;
+    kpi(fmt(z.w), 'משקל בוקר נוכחי, ' + z.k, '', true);
+    if (y) { kpi(fmt(y.w), 'משקל בוקר קודם, ' + y.k, '', true); kpi(signed(d), 'שינוי', d < 0 ? 'down' : d > 0 ? 'up' : '', true); }
+    var n = streakDays(); kpi(String(n), 'ימים ברצף');
+    var left = (END - today) / (7 * DAY), rem = Math.round((z.w - GOAL) * 10) / 10, p = state.plan ? state.plan.a : {};
+    var next = planKeys().filter(function (k) { return times[k] >= today && p[k] != null; })[0], list = el('div', 'dy');
+    function rowOf(label, sub, v, text) { var r = el('div', '', null, list), l = el('span', '', label, r), b = el('b', v == null ? 'ok' : '', null, r); el('small', '', sub, l); if (v == null) b.textContent = text; else withKg(b, v); }
+    rowOf('נותר למטרה', fmt(GOAL) + KG + ' עד ' + dkey(END), rem > 0 ? fmt(rem) : null, 'הגעת!');
+    rowOf('ירידה נדרשת בשבוע', left > 0 ? 'עוד ' + fmt(left) + ' שבועות' : 'היום יום היעד', rem > 0 && left > 0 ? (rem / left).toFixed(2).replace(/0$/, '') : null, rem > 0 ? '–' : 'הגעת!');
+    if (next) { var gap = Math.round((z.w - p[next]) * 10) / 10; rowOf('לצ׳ק־אין ' + (times[next] === today ? 'של היום' : 'הקרוב'), (new Date(times[next]).getUTCDay() === 3 ? 'רביעי ' : '') + next + ' · ' + fmt(p[next]) + KG, gap > 0 ? fmt(gap) : null, 'עמדת בו'); }
+  }
+  function openDaily() { if (!dailyEl.hidden) return; lastFocus = document.activeElement; dailyEl.hidden = false; drawDaily(); document.getElementById('dailyClose').focus({ preventScroll: true }); }
+  function closeDaily() { dailyEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
+  document.getElementById('sLastBox').addEventListener('click', openDaily);
+  document.getElementById('dailyClose').addEventListener('click', closeDaily);
+  dailyEl.addEventListener('mousedown', function (e) { if (e.target === dailyEl) closeDaily(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dailyEl.hidden) closeDaily(); });
   var plotEl = document.getElementById('plot');
   var SHORT = ['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
   function withKg(el, text) {
@@ -2896,7 +2974,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       var pc2 = pace();
       if (pc2 && pc2.rate != null) {
         addKpi(signed(Math.round(pc2.rate * 10) / 10) + KG, pc2.rem > 0 ? 'קצב בשבוע (נדרש ' + signed(Math.round(pc2.req * 10) / 10) + ')' : 'קצב בשבוע', pc2.rem <= 0 || pc2.rate <= pc2.req ? 'down' : 'up');
-        if (pc2.rem > 0) addKpi(pc2.eta ? dkey(pc2.eta) : '–', pc2.eta ? (pc2.eta <= END ? 'בקצב הזה מגיעים ליעד' : 'בקצב הזה מגיעים ליעד, אחרי 24.2') : 'בקצב הזה לא מגיעים ליעד', pc2.eta && pc2.eta <= END ? 'down' : 'up');
+        if (pc2.rem > 0) addKpi(pc2.eta ? dkey(pc2.eta) : '–', pc2.eta ? (pc2.eta <= END ? 'בקצב הזה מגיעים ליעד' : 'בקצב הזה מגיעים ליעד, אחרי ' + dkey(END)) : 'בקצב הזה לא מגיעים ליעד', pc2.eta && pc2.eta <= END ? 'down' : 'up');
       }
     }
     if (pts.length < 2) {
@@ -2908,7 +2986,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var pz = pts[pts.length - 1], pc = pace(), TE = Math.max(END, pz.t);
     var dataHi = Math.max.apply(null, pts.map(function (p) { return p.w; }));
     var projW = pc && pc.rate != null ? Math.max(GOAL - 2, Math.min(dataHi + 2, pz.w + pc.rate / 7 * (TE - pz.t) / DAY)) : null;
-    var allW = pts.map(function (p) { return p.w; }).concat([GOAL]); if (projW != null) allW.push(projW);
+    var allW = pts.map(function (p) { return p.w; }).concat([GOAL]); document.getElementById('plotEnd').textContent = dkey(END); if (projW != null) allW.push(projW);
     var lo = Math.min.apply(null, allW), hi = Math.max.apply(null, allW);
     var steps = [0.2, 0.5, 1, 2, 5, 10], step = steps[steps.length - 1];
     for (var i = 0; i < steps.length; i++) if ((hi - lo + 1) / steps[i] <= 6) { step = steps[i]; break; }
@@ -2974,9 +3052,11 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   window.addEventListener('resize', function () { if (!chartEl.hidden) drawChart(); });
 
   photosEl = document.getElementById('photos');
-  var assets = null, phDay = document.getElementById('phDay'), phStatus = document.getElementById('phStatus');
+  phDay = document.getElementById('phDay');
+  var assets = null, phStatus = document.getElementById('phStatus');
   var pick = { before: null, after: null }, armed = null;
-  keys.forEach(function (k) { if (LOCK_FUTURE && times[k] > today + OPEN_AHEAD * DAY) return; var o = document.createElement('option'); o.value = k; o.textContent = k; phDay.appendChild(o); });
+  function fillPhDays() { phDay.textContent = ''; keys.forEach(function (k) { if (LOCK_FUTURE && times[k] > today + OPEN_AHEAD * DAY) return; var o = document.createElement('option'); o.value = k; o.textContent = k; phDay.appendChild(o); }); }
+  fillPhDays();
   function phStat(t, warn) { phStatus.textContent = t; phStatus.className = 'ph-status' + (warn ? ' warn' : ''); }
   function sortedPhotos() { return state.photos.slice().sort(function (a, b) { return (keyTime(a.key) - keyTime(b.key)) || (a.at - b.at); }); }
   function img(id, alt) {
@@ -3513,26 +3593,30 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   function setSign(sg) { calSign = sg; Array.prototype.forEach.call(calKinds, function (b) { b.setAttribute('aria-checked', +b.dataset.k === sg ? 'true' : 'false'); }); }
   Array.prototype.forEach.call(calKinds, function (b) { b.addEventListener('click', function () { setSign(+b.dataset.k); calNum.focus(); }); });
   (function () {
-    var gp = document.getElementById('goalPop'), gn = document.getElementById('goalNum'), gb = document.getElementById('sGoalBox');
+    var gp = document.getElementById('goalPop'), gn = document.getElementById('goalNum'), gd = document.getElementById('goalDate'), gb = document.getElementById('sGoalBox');
     function closeGoal() { gp.hidden = true; }
     gb.addEventListener('click', function (e) {
       e.stopPropagation();
-      gn.value = fmt(GOAL); gn.classList.remove('bad'); gp.hidden = false;
+      gn.value = fmt(GOAL); gd.value = isoOf(END); gd.min = isoOf(today + DAY); gd.max = isoOf(END_MAX);
+      gn.classList.remove('bad'); gd.classList.remove('bad'); gp.hidden = false;
       var r = gb.getBoundingClientRect(), w = gp.offsetWidth;
       var x = Math.max(window.scrollX + 16, Math.min(r.left + r.width / 2 - w / 2 + window.scrollX, window.scrollX + document.documentElement.clientWidth - w - 16));
       gp.style.left = x + 'px'; gp.style.top = (r.bottom + 6 + window.scrollY) + 'px';
       gn.focus(); gn.select();
     });
     function saveGoal() {
-      var v = parseFloat(String(gn.value).replace(',', '.').replace(/[^0-9.]/g, ''));
-      if (!isFinite(v) || v < 30 || v > 250) { gn.classList.add('bad'); return; }
+      var v = parseFloat(String(gn.value).replace(',', '.').replace(/[^0-9.]/g, '')), d = dayOf(gd.value), same = gd.value === isoOf(END), ok = isFinite(v) && v >= 30 && v <= 250;
+      gn.classList.toggle('bad', !ok); gd.classList.toggle('bad', !same && !(d > today));
+      if (gp.querySelector('.bad')) return;
       v = Math.round(v * 10) / 10;
       closeGoal();
-      if (v !== state.goalW) { state.goalW = v; GOAL = v; paint(); persist(); }
+      if (v === state.goalW && same) return;
+      state.goalW = v; GOAL = v; if (!same) state.goalD = gd.value;
+      paint(); persist();
     }
     document.getElementById('goalSave').addEventListener('click', saveGoal);
     document.getElementById('goalClose').addEventListener('click', closeGoal);
-    gn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } else if (e.key === 'Escape') closeGoal(); });
+    [gn, gd].forEach(function (x) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } else if (e.key === 'Escape') closeGoal(); }); });
     document.addEventListener('mousedown', function (e) { if (!gp.hidden && !gp.contains(e.target) && e.target !== gb && !gb.contains(e.target)) closeGoal(); });
   })();
   function openCal(key) {
@@ -3912,7 +3996,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   readStepsHash();
   paint();
 
-  function localOnly() { ref = null; note('נשמר רק בדפדפן הזה'); }
+  function localOnly() { ref = null; note('נשמר רק בדפדפן הזה'); planLive = true; if (planNew) { planNew = false; persist(); } }
   if (!window.claude || !window.claude.use) { localOnly(); return; }
   Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
     var db = r[0], user = r[1];
@@ -3931,14 +4015,14 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       docRef.onSnapshot(function (snap) {
         if (!snap.metadata.fromCache) clearTimeout(slow);
         if (first) {
-          first = false; ref = docRef;
+          first = false; ref = docRef; planLive = !snap.exists;
           if (!snap.exists) {
             if (Object.keys(state.done).length || Object.keys(state.weights).length || Object.keys(state.notes).length || Object.keys(state.cal).length) persist(); else note('נשמר במכשיר');
             return;
           }
           note('נשמר במכשיר');
         }
-        if (snap.exists && !snap.metadata.hasPendingWrites && !writing) { var raw = snap.data(); state = clean(raw); applyPendingSteps(); writeLocal(); paint(); if (!raw.calReset2 || !raw.fdSeed1 || !raw.wipe1 || !raw.wipe2 || !raw.wipe3 || !raw.wRestore1 || !raw.wClear1) persist(); }
+        if (snap.exists && !snap.metadata.hasPendingWrites && !writing) { var raw = snap.data(); state = clean(raw); planLive = true; planNew = false; applyPendingSteps(); writeLocal(); paint(); if (!raw.calReset2 || !raw.fdSeed1 || !raw.wipe1 || !raw.wipe2 || !raw.wipe3 || !raw.wRestore1 || !raw.wClear1) persist(); }
       }, function () { clearTimeout(slow); localOnly(); });
     });
   }).catch(function () { localOnly(); });
