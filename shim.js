@@ -4,19 +4,31 @@
   let loaded = null;
   try { loaded = sessionStorage.getItem('gib-imported'); if (loaded) { sessionStorage.removeItem('gib-imported'); localStorage.clear(); } } catch (e) {}
   let frozen = false;
-  const opened = new Promise((ok, no) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => { r.result.createObjectStore('docs'); r.result.createObjectStore('blobs'); };
-    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
-  });
-  opened.catch(() => {});
+  // a phone drops the link to its storage while the app is in the background, so every use can open it again and repeat what did not go through
+  const store = (name, make) => {
+    let link = null;
+    const open = () => link || (link = new Promise((ok, no) => {
+      const r = indexedDB.open(name, 1); let late = false; const t = setTimeout(() => { late = true; no(Object.assign(new Error('slow'), { name: 'UnknownError' })); }, 6000);
+      r.onupgradeneeded = () => make(r.result);
+      r.onsuccess = () => { clearTimeout(t); if (late) { r.result.close(); return; } r.result.onclose = () => { link = null; }; ok(r.result); };
+      r.onerror = () => { clearTimeout(t); no(r.error); };
+    }));
+    const once = (stores, mode, fn) => open().then(d => new Promise((ok, no) => {
+      const t = d.transaction(stores, mode); let out;
+      t.oncomplete = () => ok(out && 'result' in out ? out.result : undefined);
+      t.onabort = t.onerror = e => no((e.target && e.target.error) || t.error || new Error('storage'));
+      out = fn(t);
+    }));
+    return async (stores, mode, fn) => {
+      for (let i = 0; ; i++) {
+        try { return await once(stores, mode, fn); }
+        catch (e) { if (i > 3 || !/^(InvalidStateError|UnknownError|AbortError)$/.test(e && e.name)) throw e; link = null; await new Promise(ok => setTimeout(ok, 120 * (i + 1))); }
+      }
+    };
+  };
   const fail = e => Object.assign(new Error((e && e.message) || 'storage'), { code: e && e.name === 'QuotaExceededError' ? 'quota_exceeded' : 'unavailable' });
-  const tx = (stores, mode, fn) => opened.then(d => new Promise((ok, no) => {
-    const t = d.transaction(stores, mode); let out;
-    t.oncomplete = () => ok(out && 'result' in out ? out.result : undefined);
-    t.onabort = t.onerror = () => no(fail(t.error));
-    out = fn(t);
-  }));
+  const main = store(DB, d => { d.createObjectStore('docs'); d.createObjectStore('blobs'); });
+  const tx = (stores, mode, fn) => main(stores, mode, fn).catch(e => { throw fail(e); });
   const copy = v => JSON.parse(JSON.stringify(v));
   const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const canon = v => v === undefined ? undefined : JSON.stringify(v, (k, x) => plain(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
@@ -97,9 +109,19 @@
     delete: id => tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').delete(id); }).then(() => changed())
   };
   const parts = { db: { doc, collection: col }, user: { id: async () => ME }, assets };
-  window.claude = { use: async n => { if (parts[n]) await opened; return parts[n] || null; } };
+  window.claude = { use: async n => { if (parts[n]) await tx(['docs'], 'readonly', () => {}); return parts[n] || null; } };
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('offline', e));
+  if ('serviceWorker' in navigator) {
+    let reg = null, newer = false; const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js').then(r => { reg = r; }).catch(e => console.warn('offline', e));
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) newer = true; });
+    // a new version comes in when the app is opened again from the background, never in the middle of typing
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return; const a = document.activeElement;
+      if (newer && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName))) { location.reload(); return; }
+      if (reg) reg.update().catch(() => {});
+    });
+  }
 
   // ---------- backup file: everything out, everything in ----------
   const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
@@ -109,7 +131,7 @@
     t.objectStore(name).openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; got.result.push([c.key, c.value]); c.continue(); };
     return got;
   });
-  window.gibStore = { canon, merge, arrive, b64, unb64, docs: () => all('docs'), photoIds: () => tx(['blobs'], 'readonly', t => t.objectStore('blobs').getAllKeys()),
+  window.gibStore = { store, canon, merge, arrive, b64, unb64, docs: () => all('docs'), photoIds: () => tx(['blobs'], 'readonly', t => t.objectStore('blobs').getAllKeys()),
     photo: id => tx(['blobs'], 'readonly', t => t.objectStore('blobs').get(id)), keepPhoto: (id, v) => tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').put(v, id); }), dropPhoto: id => tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').delete(id); }) };
   async function exportAll() {
     const docs = Object.fromEntries(await all('docs'));

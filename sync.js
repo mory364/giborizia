@@ -3,23 +3,23 @@
   const API = 'https://api.github.com', REPO = 'giborizia-data', S = window.gibStore, HOME = 'data/users/me/', FRESH = 60000;
   const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }, TYPE = Object.fromEntries(Object.entries(EXT).map(([a, b]) => [b, a]));
   // the key and what was last agreed with the repository are kept apart from the data, so a backup file never holds them
-  const db = new Promise((ok, no) => { const r = indexedDB.open('giborizia-sync', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-  db.catch(() => {});
-  const kv = (mode, fn) => db.then(d => new Promise((ok, no) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onabort = t.onerror = () => no(t.error); }));
+  const box = S.store('giborizia-sync', d => { d.createObjectStore('kv'); }), kv = (mode, fn) => box(['kv'], mode, t => fn(t.objectStore('kv')));
+  // the connection is written in two places, so losing one does not disconnect the device
+  const SPARE = 'gib-sync-conf', spare = v => { try { if (v === undefined) return JSON.parse(localStorage.getItem(SPARE)); v ? localStorage.setItem(SPARE, JSON.stringify(v)) : localStorage.removeItem(SPARE); } catch (e) {} return null; };
   const get = k => kv('readonly', s => s.get(k)), put = (k, v) => kv('readwrite', s => s.put(v, k));
   const fresh = () => ({ docs: {}, photos: {}, gone: {}, first: true });
   const err = (code, status) => Object.assign(new Error(code), { code, status });
 
   let conf = null, seen = null, running = null, again = false, timer = null, state = { s: 'off' };
   async function call(method, path, body, head, token) {
-    let r;
+    let r; const stop = new AbortController(); setTimeout(() => stop.abort(), body || /\/blobs\//.test(path) ? 90000 : 20000);  // an answer that never comes must not hold everything up
     try {
-      r = await fetch(API + path, { method, cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + (token || conf.token), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, head), body: body && JSON.stringify(body) });
+      r = await fetch(API + path, { method, cache: 'no-store', signal: stop.signal, headers: Object.assign({ Authorization: 'Bearer ' + (token || conf.token), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, head), body: body && JSON.stringify(body) });
     } catch (e) { throw err('offline'); }
     if (r.ok || r.status === 304) return r;
     if (r.status === 401) throw err('key', 401);
     if (r.status === 429 || (r.status === 403 && (r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0'))) throw err('busy', r.status);
-    if (r.status === 403) throw err('rights', 403);
+    if (r.status === 403) throw err(/rate limit/i.test(await r.text().catch(() => '')) ? 'busy' : 'rights', 403);
     throw err('http', r.status);
   }
   const at = () => '/repos/' + conf.owner + '/' + conf.repo;
@@ -103,6 +103,13 @@
   }
 
   const show = s => { state = s; paint(); };
+  // a passing failure is tried again at once and is called a failure only when it lasts
+  let since = 0, tries = 0;
+  const good = () => { since = tries = 0; show({ s: 'ok', at: Date.now() }); };
+  const bad = e => {
+    console.warn('sync', e.code || e); since = since || Date.now(); const lasting = Date.now() - since > 45000;
+    show({ s: e.code || 'http', soft: !lasting, at: state.at }); if (!document.hidden) soon([1000, 2000, 4000, 8000][tries++] || 10000);
+  };
   function sync() {
     if (!conf) return Promise.resolve();
     if (running) { again = true; return running; }
@@ -115,16 +122,16 @@
       }
       throw err('busy');
     };
-    if (state.s !== 'ok') show({ s: 'work' });
-    running = (navigator.locks ? navigator.locks.request('gib-sync', body) : body()).then(() => { show({ s: 'ok', at: Date.now() }); window.dispatchEvent(new Event('gib-synced')); }, e => { console.warn('sync', e.code || e); show({ s: e.code || 'http' }); })
-      .then(() => { running = null; });
+    if (state.s === 'off') show({ s: 'work' });
+    const wait = new AbortController(), t = setTimeout(() => wait.abort(), 25000), go = () => { clearTimeout(t); return body(); };
+    running = (navigator.locks ? navigator.locks.request('gib-sync', { signal: wait.signal }, go) : go()).then(() => { running = null; good(); if (again) soon(100); window.dispatchEvent(new Event('gib-synced')); }, e => { running = null; bad(e); });
     return running;
   }
   const soon = ms => { if (!conf) return; clearTimeout(timer); timer = setTimeout(sync, ms); };
   window.addEventListener('gib-write', () => { if (running) again = true; else soon(1500); });
   window.addEventListener('online', () => soon(300));
-  document.addEventListener('visibilitychange', () => { if (document.hidden ? timer : true) sync(); });
-  setInterval(() => { if (!document.hidden && state.s !== 'key' && state.s !== 'rights') sync(); }, 10000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (timer) sync(); return; } since = tries = 0; if (conf) soon(200); else load(); });
+  let tick = 0; setInterval(() => { tick++; if (!document.hidden && (!/^(key|rights)$/.test(state.s) || tick % 6 === 0)) sync(); }, 10000);
 
   async function connect(token) {
     const me = await call('GET', '/user', null, null, token).then(r => r.json());
@@ -132,7 +139,7 @@
     if (repo.private !== true) throw err('public');
     conf = { token, owner: repo.owner.login, repo: repo.name, branch: repo.default_branch || 'main' };
     try { await call('PUT', url('giborizia.json'), { message: 'start', content: utf('{"v":1}') }); } catch (e) { if (e.status !== 409 && e.status !== 422) { conf = null; throw e.status === 404 ? err('rights') : e; } }
-    seen = null; await put('base', fresh()); await put('conf', conf);
+    seen = null; spare(conf); await put('base', fresh()); await put('conf', conf);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
 
@@ -142,9 +149,19 @@
   const mark = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
   async function joinByLink() {
     if (conf || !link) return; const m = await mark(link); if (await get('link') === m) return;
-    show({ s: 'work' });
-    try { await connect(link); await put('link', m); await sync(); } catch (e) { show({ s: e.code || 'http' }); }
+    for (let i = 0; i < 8; i++) {
+      show({ s: 'work' });
+      try { await connect(link); await put('link', m); await sync(); return; }
+      catch (e) { show({ s: e.code || 'http' }); if (/^(key|rights|repo|public)$/.test(e.code)) return; }
+      await new Promise(ok => setTimeout(ok, 1500 * (i + 1))); if (conf) return;
+    }
   }
+  let loading = null;
+  const load = () => loading || (loading = (async () => {
+    let c = null; try { c = await get('conf'); } catch (e) { console.warn('sync', e); }
+    if (conf) return; conf = c || spare() || null; if (c) spare(c); paint();
+    if (conf) await sync(); else await joinByLink();
+  })().catch(e => console.warn('sync', e)).then(() => { loading = null; }));
 
   const SAY = { off: '', work: 'מסנכרן…', offline: 'אין אינטרנט. הכול נשמר כאן ויסונכרן כשהחיבור יחזור.', key: 'המפתח לא תקין או שפג תוקפו. צריך לנתק וליצור מפתח חדש.', rights: 'למפתח אין הרשאת כתיבה. ב-GitHub, תחת Contents, צריך לבחור Read and write.',
     repo: 'לא מצאתי את המאגר giborizia-data. צריך ליצור אותו ולסמן אותו במפתח.', public: 'המאגר giborizia-data ציבורי. צריך להפוך אותו לפרטי לפני שמחברים.', busy: 'GitHub עמוס כרגע. ננסה שוב עוד רגע.', http: 'הסנכרון לא הצליח. ננסה שוב עוד רגע.' };
@@ -153,9 +170,9 @@
     const $ = id => document.getElementById(id), label = $('bkBtn').querySelector('span'); let sure = false;
     paint = () => {
       $('syOff').hidden = !!conf; $('syLive').hidden = !conf;
-      $('syNote').textContent = state.s === 'ok' ? 'מסונכרן. עודכן ב-' + new Date(state.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '.' : SAY[state.s] ?? SAY.http;
+      $('syNote').textContent = state.soft && conf ? 'מתחבר שוב…' : state.s === 'ok' ? 'מסונכרן. עודכן ב-' + new Date(state.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '.' : SAY[state.s] ?? SAY.http;
       const wait = state.s === 'work'; document.querySelector('#bkFirst b').textContent = wait ? 'מביא את הנתונים שלך…' : 'הנתונים שלך עוד לא כאן'; $('bkFirstFile').hidden = $('bkFirstSync').hidden = wait;
-      label.textContent = wait ? 'מסנכרן…' : !conf ? 'סנכרון וגיבוי' : state.s === 'ok' ? 'מסונכרן' : state.s === 'work' ? 'מסנכרן…' : 'לא מסונכרן';
+      label.textContent = wait ? 'מסנכרן…' : !conf ? 'סנכרון וגיבוי' : state.s === 'ok' || (state.soft && state.at) ? 'מסונכרן' : state.soft ? 'מסנכרן…' : state.s === 'offline' ? 'אין אינטרנט' : 'לא מסונכרן';
     };
     $('syOn').addEventListener('click', async () => {
       const t = $('syKey').value.trim(); if (!KEY.test(t)) { $('syNote').textContent = 'זה לא נראה כמו מפתח. הוא מתחיל ב-github_pat_'; return; }
@@ -176,8 +193,8 @@
     $('syNow').addEventListener('click', () => { state = { s: 'work' }; paint(); sync(); });
     $('syOut').addEventListener('click', async () => {
       if (!sure) { sure = true; $('syOut').textContent = 'בטוח? הנתונים יישארו כאן'; setTimeout(() => { sure = false; $('syOut').textContent = 'ניתוק המכשיר הזה'; }, 4000); return; }
-      if (running) await running; conf = null; seen = null; const used = await get('link'); hide(); await kv('readwrite', s => s.clear()); if (used) await put('link', used); show({ s: 'off' });
+      if (running) await running; clearTimeout(timer); conf = null; seen = null; spare(null); const used = await get('link'); hide(); await kv('readwrite', s => s.clear()); if (used) await put('link', used); show({ s: 'off' });
     });
-    get('conf').then(c => { conf = c || null; paint(); if (conf) sync(); else joinByLink(); }, () => {});
+    paint(); load();
   });
 })();
