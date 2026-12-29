@@ -690,6 +690,10 @@ td.done button.cal { opacity: .6; }
   background: var(--sheet); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
   box-shadow: 0 12px 32px rgba(0,0,0,.22); display: grid; gap: 8px; font-family: var(--body); }
 #goalPop label { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; }
+#goalPop fieldset { display: grid; gap: 6px; margin: 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); min-width: 0; }
+#goalPop legend { float: right; width: 100%; padding: 0; font-size: 13px; font-weight: 700; }
+#goalPop fieldset input { font-size: 16px; padding: 4px 8px; }
+#goalPop fieldset input[type=date] { font-size: 14px; min-height: 32px; }
 #goalPop p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 #goalPop input[type=date] { font-size: 14px; min-height: 36px; -webkit-appearance: none; appearance: none; }
 #goalPop .pop-head { font-size: 14px; font-weight: 600; }
@@ -2353,10 +2357,18 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 
 <div id="goalPop" dir="rtl" role="dialog" aria-modal="false" aria-labelledby="goalHead" hidden>
   <div class="pop-head" id="goalHead">המטרה שלי</div>
-  <label>משקל יעד<input id="goalNum" inputmode="decimal" autocomplete="off" aria-label="משקל יעד בק״ג"></label>
   <label>תאריך יעד<input id="goalDate" type="date"></label>
-  <label>אופציה ב׳<input id="goalNumB" inputmode="decimal" autocomplete="off" placeholder="אין" aria-label="אופציה ב׳: משקל יעד חלופי לאותו תאריך, בק״ג"></label>
-  <p id="goalFrom"></p>
+  <fieldset><legend>מטרה רשמית</legend>
+    <label>משקל יעד<input id="goalNum" inputmode="decimal" autocomplete="off" aria-label="מטרה רשמית: משקל יעד בק״ג"></label>
+    <label>התחלה<input id="goalFromW" inputmode="decimal" autocomplete="off" placeholder="משקל" aria-label="מטרה רשמית: משקל ההתחלה של הקו"></label>
+    <label>מתאריך<input id="goalFromD" type="date" aria-label="מטרה רשמית: תאריך ההתחלה של הקו"></label>
+  </fieldset>
+  <fieldset><legend>אופציה ב׳</legend>
+    <label>משקל יעד<input id="goalNumB" inputmode="decimal" autocomplete="off" placeholder="אין" aria-label="אופציה ב׳: משקל יעד בק״ג"></label>
+    <label>התחלה<input id="goalFromWB" inputmode="decimal" autocomplete="off" placeholder="משקל" aria-label="אופציה ב׳: משקל ההתחלה של הקו"></label>
+    <label>מתאריך<input id="goalFromDB" type="date" aria-label="אופציה ב׳: תאריך ההתחלה של הקו"></label>
+  </fieldset>
+  <p>שינוי יעד או תאריך יעד מתחיל קו חדש מהיום, אלא אם שינית כאן גם את ההתחלה.</p>
   <div class="pop-actions">
     <button id="goalSave" class="primary" type="button">שמירה</button>
     <button id="goalClose" type="button">סגירה</button>
@@ -2714,14 +2726,16 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   function lineAt(w, goal, from, t) { return w <= goal || t >= END ? goal : t <= from ? w : w - (w - goal) / ((END - from) / (7 * DAY)) * ((t - from) / (7 * DAY)); }
   function onLine(p, goal, t) { return lineAt(p.w, goal, Date.parse(p.at + 'T00:00:00Z'), t); }
   function planKeys() { return keys.filter(function (k) { return cells[k].plan; }); }
-  function newPlan(old, goal, first) {
-    var sig = planSig(goal), pts = series(), z = pts[pts.length - 1];
-    if (old && old.sig === sig || !z) return old;
-    var s = !old && first ? pts[0] : { t: today, w: z.w }, p = { sig: sig, at: isoOf(s.t), w: s.w, a: {} };
-    if (old) for (var o in old.a) if (keyTime(o) < today) p.a[o] = old.a[o];
+  function planFrom(old, goal, s) {
+    var p = { sig: planSig(goal), at: isoOf(s.t), w: s.w, a: {} };
+    if (old) for (var o in old.a) if (keyTime(o) < s.t) p.a[o] = old.a[o];
     planKeys().forEach(function (k) { if (times[k] >= s.t) p.a[k] = Math.round(lineAt(s.w, goal, s.t, times[k]) * 10) / 10; });
     planNew = true;
     return p;
+  }
+  function newPlan(old, goal, first) {
+    var pts = series(), z = pts[pts.length - 1];
+    return old && old.sig === planSig(goal) || !z ? old : planFrom(old, goal, !old && first ? pts[0] : { t: today, w: z.w });
   }
   function setPlan() {
     state.plan = newPlan(state.plan, GOAL, true);
@@ -3638,12 +3652,13 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   Array.prototype.forEach.call(calKinds, function (b) { b.addEventListener('click', function () { setSign(+b.dataset.k); calNum.focus(); }); });
   (function () {
     var gp = document.getElementById('goalPop'), gn = document.getElementById('goalNum'), gd = document.getElementById('goalDate'), g2 = document.getElementById('goalNumB'), gb = document.getElementById('sGoalBox');
+    var fw = [document.getElementById('goalFromW'), document.getElementById('goalFromWB')], fd = [document.getElementById('goalFromD'), document.getElementById('goalFromDB')], all = [gn, gd, g2].concat(fw, fd), was = [];
     function closeGoal() { gp.hidden = true; }
     gb.addEventListener('click', function (e) {
       e.stopPropagation();
       gn.value = fmt(GOAL); gd.value = isoOf(END); gd.min = isoOf(today + DAY); gd.max = isoOf(END_MAX);
-      g2.value = state.goalB ? fmt(state.goalB) : ''; [gn, gd, g2].forEach(function (x) { x.classList.remove('bad'); });
-      document.getElementById('goalFrom').textContent = (state.plan ? 'הקו התחיל מ־' + fmt(state.plan.w) + ' ב־' + dkey(Date.parse(state.plan.at + 'T00:00:00Z')) + '. ' : '') + 'שינוי יעד או תאריך מתחיל קו חדש מהיום.';
+      g2.value = state.goalB ? fmt(state.goalB) : ''; all.forEach(function (x) { x.classList.remove('bad'); });
+      was = [state.plan, state.planB].map(function (p, i) { fw[i].value = p ? fmt(p.w) : ''; fd[i].value = p ? p.at : ''; fd[i].min = '2026-09-01'; fd[i].max = isoOf(today); return fw[i].value + '|' + fd[i].value; });
       gp.hidden = false;
       var r = gb.getBoundingClientRect(), w = gp.offsetWidth;
       var x = Math.max(window.scrollX + 16, Math.min(r.left + r.width / 2 - w / 2 + window.scrollX, window.scrollX + document.documentElement.clientWidth - w - 16));
@@ -3651,18 +3666,29 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       gn.focus(); gn.select();
     });
     function kgOf(el) { var v = parseFloat(String(el.value).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(v) && v >= 30 && v <= 250 ? Math.round(v * 10) / 10 : null; }
+    function fromOf(i) {
+      if (fw[i].value.trim() + '|' + fd[i].value === was[i] || (!fw[i].value.trim() && !fd[i].value)) return null;
+      var w = kgOf(fw[i]), t = Date.parse(fd[i].value + 'T00:00:00Z'), ok = t >= Date.UTC(2026, 8, 1) && t <= today;
+      fw[i].classList.toggle('bad', w == null); fd[i].classList.toggle('bad', !ok);
+      return w != null && ok ? { t: t, w: w } : false;
+    }
     function saveGoal() {
+      all.forEach(function (x) { x.classList.remove('bad'); });
       var v = kgOf(gn), b = g2.value.trim() === '' ? 0 : kgOf(g2), d = dayOf(gd.value), same = gd.value === isoOf(END);
       gn.classList.toggle('bad', v == null); g2.classList.toggle('bad', b == null); gd.classList.toggle('bad', !same && !(d > today));
+      var s = [fromOf(0), b ? fromOf(1) : null];
       if (gp.querySelector('.bad')) return;
       closeGoal();
-      if (v === state.goalW && b === (state.goalB || 0) && same) return;
+      if (v === state.goalW && b === (state.goalB || 0) && same && !s[0] && !s[1]) return;
       state.goalW = v; GOAL = v; state.goalB = b; if (!same) state.goalD = gd.value;
+      if (!same) paint(); // the table's days first, then the lines on them
+      if (s[0]) state.plan = planFrom(state.plan, GOAL, s[0]);
+      if (s[1]) state.planB = planFrom(state.planB, b, s[1]);
       paint(); persist();
     }
     document.getElementById('goalSave').addEventListener('click', saveGoal);
     document.getElementById('goalClose').addEventListener('click', closeGoal);
-    [gn, gd, g2].forEach(function (x) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } else if (e.key === 'Escape') closeGoal(); }); });
+    all.forEach(function (x) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } else if (e.key === 'Escape') closeGoal(); }); });
     document.addEventListener('mousedown', function (e) { if (!gp.hidden && !gp.contains(e.target) && e.target !== gb && !gb.contains(e.target)) closeGoal(); });
   })();
   function openCal(key) {
