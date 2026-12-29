@@ -18,6 +18,25 @@
     out = fn(t);
   }));
   const copy = v => JSON.parse(JSON.stringify(v));
+  const plain = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const canon = v => v === undefined ? undefined : JSON.stringify(v, (k, x) => plain(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
+  // joins two edited copies of one document; `b` is what both started from. Lists of items with ids are joined item by item.
+  const listed = a => Array.isArray(a) && a.every(x => plain(x) && typeof x.id === 'string') && new Set(a.map(x => x.id)).size === a.length;
+  function merge(b, l, r, win) {
+    const L = canon(l), R = canon(r), B = canon(b);
+    if (L === R || (b !== undefined && R === B)) return l;
+    if (b !== undefined && L === B) return r;
+    const join = (bo, lo, ro, keys) => { const out = []; keys.forEach(k => { const x = bo[k], y = lo[k], z = ro[k];
+      const v = y === undefined ? (x !== undefined && canon(z) === canon(x) ? undefined : z) : z === undefined ? (x !== undefined && canon(y) === canon(x) ? undefined : y) : merge(x, y, z, win);
+      if (v !== undefined) out.push([k, v]); }); return out; };
+    if (plain(l) && plain(r)) return Object.fromEntries(join(plain(b) ? b : {}, l, r, [...new Set([...Object.keys(l), ...Object.keys(r)])]));
+    if (listed(l) && listed(r)) {
+      const by = a => Object.fromEntries((listed(a) ? a : []).map(x => [x.id, x])), ids = a => (listed(a) ? a : []).map(x => x.id);
+      const moved = b === undefined ? win === 'local' : canon(ids(l)) !== canon(ids(b));
+      return join(by(b), by(l), by(r), [...new Set(moved ? [...ids(l), ...ids(r)] : [...ids(r), ...ids(l)])]).map(x => x[1]);
+    }
+    return win === 'local' ? l : r;
+  }
   const META = { fromCache: false, hasPendingWrites: false };
   const subs = new Set();
   const under = p => IDBKeyRange.bound(p + '/', p + '/\uffff');
@@ -35,11 +54,29 @@
     return () => { live = false; subs.delete(s); };
   };
   const wrote = path => Promise.all([...subs].filter(s => s.hit(path)).map(s => s.fire())).then(() => {});
-  const write = (path, fn) => frozen ? Promise.reject(fail()) : tx(['docs'], 'readwrite', t => { fn(t.objectStore('docs')); }).then(() => wrote(path));
+  const tabs = 'BroadcastChannel' in window ? new BroadcastChannel('giborizia') : null;
+  if (tabs) tabs.onmessage = e => { if (typeof e.data === 'string') wrote(e.data); };
+  const changed = path => { if (tabs) tabs.postMessage(path || ''); window.dispatchEvent(new Event('gib-write')); };
+  const write = (path, fn) => frozen ? Promise.reject(fail()) : tx(['docs'], 'readwrite', t => { fn(t.objectStore('docs')); }).then(() => { changed(path); return wrote(path); });
+  // a change arriving from another device: written only if nothing was typed here meanwhile, and kept safe from a save that was already on its way
+  const arriving = {}, nap = ms => new Promise(ok => setTimeout(ok, ms));
+  async function arrive(path, expect, next) {
+    if (frozen) return false;
+    let hit = false, was;
+    const mark = arriving[path] = { get base() { return was; }, next };
+    await tx(['docs'], 'readwrite', t => { const s = t.objectStore('docs'), q = s.get(path); q.onsuccess = () => { was = q.result; if (canon(was) !== expect) return; hit = true; next === undefined ? s.delete(path) : s.put(next, path); }; });
+    if (hit) { if (tabs) tabs.postMessage(path); await wrote(path); await nap(120); await wrote(path); }
+    if (arriving[path] === mark) delete arriving[path];
+    return hit;
+  }
   const doc = path => ({
     id: path.split('/').pop(), path,
     get: () => readDoc(path),
-    set: v => { const c = copy(v); return write(path, s => s.put(c, path)); },
+    set: v => {
+      let c = copy(v); const a = arriving[path];
+      if (a && a.base !== undefined && a.next !== undefined) { c = merge(a.base, c, a.next, 'local'); setTimeout(() => wrote(path), 200); }
+      return write(path, s => s.put(c, path));
+    },
     delete: () => write(path, s => s.delete(path)),
     onSnapshot: listen(p => p === path, () => readDoc(path)),
     collection: n => col(path + '/' + n)
@@ -54,9 +91,10 @@
       const buf = await blob.arrayBuffer();
       await tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').put({ type: (o && o.type) || blob.type || 'image/jpeg', buf }, id); })
         .catch(e => { throw Object.assign(e, { code: e.code === 'quota_exceeded' ? 'quota_or_state' : e.code }); });
+      changed();
       return { id };
     },
-    delete: id => tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').delete(id); })
+    delete: id => tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').delete(id); }).then(() => changed())
   };
   const parts = { db: { doc, collection: col }, user: { id: async () => ME }, assets };
   window.claude = { use: async n => { if (parts[n]) await opened; return parts[n] || null; } };
@@ -71,6 +109,8 @@
     t.objectStore(name).openCursor().onsuccess = e => { const c = e.target.result; if (!c) return; got.result.push([c.key, c.value]); c.continue(); };
     return got;
   });
+  window.gibStore = { canon, merge, arrive, b64, unb64, docs: () => all('docs'), photoIds: () => tx(['blobs'], 'readonly', t => t.objectStore('blobs').getAllKeys()),
+    photo: id => tx(['blobs'], 'readonly', t => t.objectStore('blobs').get(id)), keepPhoto: (id, v) => tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').put(v, id); }), dropPhoto: id => tx(['blobs'], 'readwrite', t => { t.objectStore('blobs').delete(id); }) };
   async function exportAll() {
     const docs = Object.fromEntries(await all('docs'));
     const blobs = (await all('blobs')).map(([id, v]) => ({ id, type: v.type, data: b64(v.buf) }));
@@ -119,7 +159,9 @@
     const first = $('bkFirst'); let empty = false;
     isEmpty().then(v => { empty = v; first.hidden = !v; }, () => {});
     if (loaded) { box.hidden = false; say('הנתונים נטענו: ' + loaded + '.'); prepare(); }
-    first.addEventListener('click', () => { $('bkBtn').click(); $('bkFile').click(); });
+    $('bkFirstFile').addEventListener('click', () => { $('bkBtn').click(); $('bkFile').click(); });
+    $('bkFirstSync').addEventListener('click', () => $('bkBtn').click());
+    window.addEventListener('gib-synced', () => { isEmpty().then(v => { empty = v; first.hidden = !v; }, () => {}); });
     $('bkClose').addEventListener('click', close);
     box.addEventListener('mousedown', e => { if (e.target === box) close(); });
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true);
