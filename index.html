@@ -3359,7 +3359,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       b.appendChild(iconTile(n)); var t = document.createElement('span'); t.textContent = n; b.appendChild(t);
       b.addEventListener('click', function () { setIcon(n); }); g.appendChild(b);
     })(n);
-    markIcons(); iconNote.textContent = dock ? 'הבחירה מחליפה את האייקון של גיבורציה במק ואת הלוגו ליד השם.' : 'הבחירה מחליפה את הלוגו ליד השם.';
+    markIcons(); iconNote.textContent = dock ? 'הבחירה מחליפה את האייקון של גיבורציה במק ואת הלוגו ליד השם.' : 'הבחירה מחליפה את הלוגו בתוך גיבורציה. האייקון במסך הבית נקבע רק כשמוסיפים אותה.';
     iconPick.hidden = false; document.getElementById('iconClose').focus({ preventScroll: true }); keepPlace(iconPick);
   });
   function closeIcons() { leavePlace(iconPick); iconPick.hidden = true; if (fitLate) fitV1(); document.getElementById('iconBtn').focus({ preventScroll: true }); }
