@@ -143,6 +143,13 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    // the screen underneath is not drawn while another one covers it
+    const wrap = document.querySelector('.wrap'), splash = document.getElementById('splash'), apps = ['tasksApp', 'schedApp', 'journalApp', 'monthsApp', 'gymApp'].map(i => document.getElementById(i));
+    const cover = () => {
+      const app = apps.some(a => !a.hidden), first = !splash.hidden && !splash.classList.contains('out');
+      wrap.style.opacity = app || first ? '0' : ''; splash.style.opacity = app ? '0' : '';
+    };
+    const eye = new MutationObserver(cover); [splash, ...apps].forEach(e => eye.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] })); cover();
     const $ = id => document.getElementById(id), box = $('bkBox'), say = t => { $('bkNote').textContent = t; };
     const inBtn = $('bkIn'), IN = inBtn.textContent; let waiting = null, ready = null;
     const calm = () => { waiting = null; inBtn.textContent = IN; };

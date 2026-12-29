@@ -1439,8 +1439,6 @@ html[data-hen][data-hen-dark]:root{color-scheme:dark;--good:#56d99b;--marker:#ff
 #henArt img.low{object-position:50% 100%}
 html[data-hen] body{background:none}
 html[data-hen] body :is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp,#splash){background:none}
-html[data-hen] body:has(:is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp):not([hidden])) :is(.wrap,#splash){visibility:hidden}
-html[data-hen] body:has(#splash:not(.out)) .wrap{visibility:hidden}
 html[data-hen] body *{backdrop-filter:none}
 html[data-hen] body{-webkit-font-smoothing:auto}
 
@@ -1599,7 +1597,7 @@ html[data-hen] #gymApp .g-hist>.m-row{background:var(--ios-glass);box-shadow:var
 html[data-hen] #splash{overflow-y:auto}
 html[data-hen] #splash .inner{position:relative;width:min(560px,100%);box-sizing:border-box;padding:22px 18px 20px;margin-top:var(--hfh);background:var(--ios-glass);border-radius:var(--ios-r);box-shadow:var(--hcard);--hfh:clamp(120px,26vh,270px)}
 html[data-hen] #splash .inner>*:not(.hen-fig){position:relative}
-.hen-fig{display:none}#splash.out .hen-fig img,body:has(:is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp):not([hidden])) .hen-fig img{animation-play-state:paused}
+.hen-fig{display:none}
 html[data-hen] .hen-fig{display:block;position:absolute;z-index:-1;left:50%;bottom:calc(100% - 3px);width:calc(var(--hfh)*1.024);height:var(--hfh);transform:translateX(-50%);pointer-events:none}
 .hen-fig img{position:absolute;inset:0;width:100%;height:100%;opacity:0;animation:hen-boil .54s steps(1) infinite}
 .hen-fig img:nth-child(2){animation-delay:-.18s}.hen-fig img:nth-child(3){animation-delay:-.36s}
@@ -1996,6 +1994,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 #monthsApp .m-mirror .stat{justify-items:start;text-align:start}
 #monthsApp .m-mirror .stat.left{justify-items:center}
 @media (max-width:480px){#monthsApp .m-mirror :is(.side-row,.stats){justify-content:flex-start;gap:12px 20px}#monthsApp .m-mirror .stat b{font-size:30px}#monthsApp .m-mirror .stat .unit{font-size:.5em}#monthsApp .m-mirror{gap:22px}}
+*,*::before,*::after{animation:none!important;transition:none!important}#splash .rule{width:120px}.hen-fig img{opacity:1}
 </style>
 </head>
 <body>
@@ -2425,7 +2424,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var wear = (h.sh || '') + '/' + (h.hr || '');
     if (f.dataset.wear !== wear) {
       f.dataset.wear = wear; f.innerHTML = '';
-      [4, 9, 15].forEach(function (sd) { var m = document.createElement('img'); m.alt = ''; m.src = figUrl(sd, h); f.appendChild(m); });
+      [4].forEach(function (sd) { var m = document.createElement('img'); m.alt = ''; m.src = figUrl(sd, h); f.appendChild(m); });
     }
   }
   var PAL_IDS = PALETTES.map(function (x) { return x.id; });
@@ -4480,7 +4479,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   }
   function flushAll() { Object.keys(timers).forEach(save); }
 
-  const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = () => true;
   function still() {
     const c = page.cloneNode(true);
     c.removeAttribute('id'); c.removeAttribute('aria-live'); c.setAttribute('aria-hidden', 'true');
@@ -4500,8 +4499,8 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     stopMic();
     if (timers[cur]) save(cur);
     if (!quiet && window.gSound) window.gSound('page');
+    cur = to; paint(); ta.scrollTop = 0; return Promise.resolve();
     const before = still();
-    cur = to; paint(); ta.scrollTop = 0;
     if (calm() || !wrap.animate) { page.animate && page.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 220 }); return Promise.resolve(); }
     const after = still();
     const W = wrap.clientWidth, H = wrap.clientHeight, N = 12, s = W / N;
