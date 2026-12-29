@@ -7,7 +7,7 @@
   db.catch(() => {});
   const kv = (mode, fn) => db.then(d => new Promise((ok, no) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => ok(q && q.result); t.onabort = t.onerror = () => no(t.error); }));
   const get = k => kv('readonly', s => s.get(k)), put = (k, v) => kv('readwrite', s => s.put(v, k));
-  const fresh = () => ({ docs: {}, photos: {}, gone: {} });
+  const fresh = () => ({ docs: {}, photos: {}, gone: {}, first: true });
   const err = (code, status) => Object.assign(new Error(code), { code, status });
 
   let conf = null, seen = null, running = null, again = false, timer = null, state = { s: 'off' };
@@ -38,7 +38,7 @@
     catch (e) { if (e.status === 409) return {}; if (e.status === 404) throw err('repo'); throw e; }
     if (r.status === 304 && seen) return seen.map;
     const j = await r.json(); if (j.truncated || !Array.isArray(j.tree)) throw err('http');
-    seen = { tag: r.headers.get('etag'), map: Object.fromEntries(j.tree.filter(x => x.type === 'blob').map(x => [x.path, x.sha])) };
+    seen = { tag: r.headers.get('etag'), size: Object.fromEntries(j.tree.map(x => [x.path, x.size])), map: Object.fromEntries(j.tree.filter(x => x.type === 'blob').map(x => [x.path, x.sha])) };
     return seen.map;
   }
 
@@ -49,6 +49,8 @@
     // an emptied side is never read as "delete everything": start over and join instead
     if (known && (!Object.keys(local).length || (!names.length && Object.values(base.docs).every(b => now - b.at > FRESH)))) base = fresh();
     const save = () => put('base', base);
+    // joining for the first time: where the two sides differ, the one that holds more is the real one
+    if (base.first === true) base.first = Object.values(local).reduce((n, v) => n + new TextEncoder().encode(JSON.stringify(v)).length, 0) > names.reduce((n, f) => n + (seen.size[f] || 0), 0) ? 'local' : 'remote';
     // GitHub may answer for a moment with the state before our own last write
     const settle = (f, r, b) => {
       if (b && r !== b.sha && now - b.at < FRESH && (r === undefined ? b.own : (b.prev || []).includes(r))) return b.sha;
@@ -80,7 +82,7 @@
       if (!mine && !theirs) continue;
       let rv; if (theirs && r) { try { rv = JSON.parse(untf(await blob(r))); } catch (e) { if (e.code) throw e; continue; } }
       const R = S.canon(rv);
-      let next = !mine ? rv : !theirs ? local[p] : rv === undefined ? local[p] : local[p] === undefined ? rv : S.merge(b && JSON.parse(b.json), local[p], rv, b ? 'local' : 'remote');
+      let next = !mine ? rv : !theirs ? local[p] : rv === undefined ? local[p] : local[p] === undefined ? rv : S.merge(b && JSON.parse(b.json), local[p], rv, b ? 'local' : base.first || 'remote');
       const N = S.canon(next);
       if (N !== L && !await S.arrive(p, L, next)) { redo = true; continue; }
       let sha = r;
@@ -89,6 +91,7 @@
       await save();
     }
     for (const go of later) await go();
+    if (!redo) base.first = false;
     await save();
     if (redo) throw err('again');
   }
@@ -134,7 +137,7 @@
     const $ = id => document.getElementById(id), label = $('bkBtn').querySelector('span'); let sure = false;
     paint = () => {
       $('syOff').hidden = !!conf; $('syLive').hidden = !conf;
-      $('syNote').textContent = state.s === 'ok' ? 'מסונכרן. עודכן ב-' + new Date(state.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '.' : SAY[state.s] || SAY.http;
+      $('syNote').textContent = state.s === 'ok' ? 'מסונכרן. עודכן ב-' + new Date(state.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '.' : SAY[state.s] ?? SAY.http;
       label.textContent = !conf ? 'סנכרון וגיבוי' : state.s === 'ok' ? 'מסונכרן' : state.s === 'work' ? 'מסנכרן…' : 'לא מסונכרן';
     };
     $('syOn').addEventListener('click', async () => {

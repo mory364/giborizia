@@ -124,21 +124,24 @@
     return { docs, blobs: b.blobs.map(x => { if (!/^[A-Za-z0-9_-]{8,64}$/.test(x.id) || !/^image\//.test(x.type)) throw new Error('format'); return [x.id, { type: x.type, buf: unb64(x.data) }]; }) };
   }
   const weightsIn = docs => { const d = (docs.find(([k]) => k === 'data/users/me/despair') || [])[1]; return Object.keys((d && d.weights) || {}).length; };
-  const tally = (docs, blobs) => weightsIn(docs) + ' משקלים, ' + blobs.length + ' תמונות';
-  // nothing worth keeping here yet: no weights, photos, journal pages or workouts
-  const isEmpty = async () => {
-    const docs = await all('docs'), blobs = await tx(['blobs'], 'readonly', t => t.objectStore('blobs').count());
-    return !blobs && !weightsIn(docs) && !docs.some(([k]) => /\/(days|log)\//.test(k));
-  };
+  const tally = (docs, blobs) => weightsIn(docs) + ' משקלים, ' + docs.filter(([k]) => /\/gym\/log\//.test(k)).length + ' אימונים, ' + blobs.length + ' תמונות';
+  const holds = async () => { const docs = await all('docs'), blobs = await gibStore.photoIds(); return { text: tally(docs, blobs), few: weightsIn(docs) < 5 && !blobs.length }; };
   async function importAll(b) {
-    frozen = true;
+    const { few } = await holds(); frozen = true;
     try {
       await tx(['docs', 'blobs'], 'readwrite', t => {
-        const d = t.objectStore('docs'), p = t.objectStore('blobs'); d.clear(); p.clear();
-        b.docs.forEach(([k, v]) => d.put(v, k)); b.blobs.forEach(([k, v]) => p.put(v, k));
+        // the file joins what is here and never erases it; on a device that barely started, the file's settings count, but not over a weight typed here
+        const d = t.objectStore('docs'), p = t.objectStore('blobs');
+        b.docs.forEach(([k, v]) => { const q = d.get(k); q.onsuccess = () => {
+          const l = q.result; if (l === undefined) { d.put(v, k); return; }
+          const m = merge(undefined, l, v, few ? 'remote' : 'local');
+          ['weights', 'cal', 'w'].forEach(n => { if (plain(l[n]) && plain(v[n])) m[n] = merge(undefined, l[n], v[n], 'local'); });
+          d.put(m, k);
+        }; });
+        b.blobs.forEach(([k, v]) => p.put(v, k));
       });
     } catch (e) { frozen = false; throw e; }
-    sessionStorage.setItem('gib-imported', tally(b.docs, b.blobs));
+    sessionStorage.setItem('gib-imported', (await holds()).text);
     location.replace(location.pathname);
   }
 
@@ -150,25 +153,24 @@
       wrap.style.opacity = app || first ? '0' : ''; splash.style.opacity = app ? '0' : '';
     };
     const eye = new MutationObserver(cover); [splash, ...apps].forEach(e => eye.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] })); cover();
-    const $ = id => document.getElementById(id), box = $('bkBox'), say = t => { $('bkNote').textContent = t; };
-    const inBtn = $('bkIn'), IN = inBtn.textContent; let waiting = null, ready = null;
-    const calm = () => { waiting = null; inBtn.textContent = IN; };
-    const close = () => { box.hidden = true; calm(); $('bkBtn').focus({ preventScroll: true }); };
+    const $ = id => document.getElementById(id), box = $('bkBox'), say = t => { $('bkNote').textContent = t; }, first = $('bkFirst');
+    const look = () => holds().then(h => { $('bkHave').textContent = 'במכשיר הזה יש ' + h.text + '.'; first.hidden = !h.few; }, () => {});
+    const close = () => { box.hidden = true; $('bkBtn').focus({ preventScroll: true }); };
     $('bkBtn').addEventListener('click', () => {
-      calm(); say(''); box.hidden = false; $('bkClose').focus({ preventScroll: true });
+      say(''); look(); box.hidden = false; $('bkClose').focus({ preventScroll: true });
       // made ahead, because the share sheet only opens straight from a tap
       prepare();
     });
+    let ready = null;
     const prepare = () => {
       ready = null; $('bkOut').disabled = true;
       exportAll().then(f => { ready = f; $('bkOut').disabled = false; }, () => say('לא הצלחתי להכין גיבוי. כדאי לסגור ולפתוח שוב.'));
     };
-    const first = $('bkFirst'); let empty = false;
-    isEmpty().then(v => { empty = v; first.hidden = !v; }, () => {});
-    if (loaded) { box.hidden = false; say('הנתונים נטענו: ' + loaded + '.'); prepare(); }
+    look();
+    if (loaded) { box.hidden = false; say('הנתונים נטענו. עכשיו יש כאן ' + loaded + '.'); prepare(); }
     $('bkFirstFile').addEventListener('click', () => { $('bkBtn').click(); $('bkFile').click(); });
     $('bkFirstSync').addEventListener('click', () => $('bkBtn').click());
-    window.addEventListener('gib-synced', () => { isEmpty().then(v => { empty = v; first.hidden = !v; }, () => {}); });
+    window.addEventListener('gib-synced', look);
     $('bkClose').addEventListener('click', close);
     box.addEventListener('mousedown', e => { if (e.target === box) close(); });
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true);
@@ -181,14 +183,11 @@
       const a = document.createElement('a'), u = URL.createObjectURL(ready); a.href = u; a.download = ready.name; a.click();
       setTimeout(() => URL.revokeObjectURL(u), 60000); say('קובץ הגיבוי ירד.');
     });
-    const go = b => { say('טוען…'); importAll(b).catch(() => { calm(); say('הטעינה לא הצליחה. מה שהיה כאן נשאר.'); }); };
-    inBtn.addEventListener('click', () => { if (waiting) go(waiting); else $('bkFile').click(); });
+    $('bkIn').addEventListener('click', () => $('bkFile').click());
     $('bkFile').addEventListener('change', async e => {
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-      try { waiting = parse(await f.text()); } catch (x) { calm(); say('זה לא קובץ גיבוי של גיבורציה.'); return; }
-      if (empty && await isEmpty().catch(() => false)) { go(waiting); return; }
-      inBtn.textContent = 'בטוח? להחליף הכול';
-      say('הטעינה תחליף את כל מה ששמור כאן במה שבקובץ.');
+      let b; try { b = parse(await f.text()); } catch (x) { say('זה לא קובץ גיבוי של גיבורציה.'); return; }
+      say('טוען…'); importAll(b).catch(() => say('הטעינה לא הצליחה. מה שהיה כאן נשאר.'));
     });
   });
 })();

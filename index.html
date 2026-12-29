@@ -2003,7 +2003,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 
 <div id="splash" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
   <div class="inner">
-    <div id="bkFirst" hidden><b>עוד אין כאן נתונים</b><button id="bkFirstSync" type="button">חיבור לסנכרון</button><button id="bkFirstFile" type="button">טעינה מקובץ</button></div><h2 id="splashTitle">ברוך שובך הגיבור</h2>
+    <div id="bkFirst" hidden><b>הנתונים שלך עוד לא כאן</b><button id="bkFirstFile" type="button">טעינה מקובץ</button><button id="bkFirstSync" type="button">חיבור לסנכרון</button></div><h2 id="splashTitle">ברוך שובך הגיבור</h2>
     <div class="rule" aria-hidden="true"></div>
     <blockquote class="quote" id="splashQuote"></blockquote>
     <p id="splashDays"></p>
@@ -2249,6 +2249,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 <div id="bkBox" class="overlay" dir="rtl" hidden>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="bkHead">
     <div class="dialog-head"><h2 id="bkHead">סנכרון וגיבוי</h2><button id="bkClose" type="button">סגירה</button></div>
+    <p id="bkHave"></p>
     <h3>סנכרון</h3>
     <div id="syOff">
       <p>מה שמזינים כאן יופיע גם במכשירים האחרים שלך. הנתונים והתמונות יישמרו במאגר פרטי ב-GitHub שלך.</p>
@@ -2434,7 +2435,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   }
   try { var savedPal = localStorage.getItem('despair-palette') || ''; applyPalette(PAL_IDS.indexOf(savedPal) >= 0 ? savedPal : ''); applyHen(localStorage.getItem('gib-hen') || ''); applyIcon(localStorage.getItem('gib-icon')); applyBlur(localStorage.getItem('gib-blur')); } catch (e) {}
   var FD_SEED = [];
-  var FD_SEED_MEALS = DEFAULT_MEALS;
+  
   var DEFAULT_MEALS = ['ארוחת בוקר', 'ארוחת צהריים', 'ארוחת ערב', 'נשנושים'];
   var state = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, calReset2: 1, wRestore1: 1, wClear1: 1, wipe1: 1, wipe2: 1, wipe3: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '' };
   var keys = [];
@@ -2739,7 +2740,6 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       if (s.water && typeof s.water === 'object') for (var wq in s.water) if (okKey(wq) && nOk(s.water[wq], 40) && s.water[wq] >= 1) out.water[wq] = Math.floor(s.water[wq]);
       if (nOk(s.waterGoal, 40) && s.waterGoal >= 1) out.waterGoal = Math.round(s.waterGoal);
       if (!s.fdSeed1) {
-        out.meals = FD_SEED_MEALS.slice();
         FD_SEED.forEach(function (f) { if (!out.foods.some(function (x) { return x.n === f.n; })) out.foods.push({ id: fdUid(), n: f.n, k: f.k, p: f.p, c: f.c, f: f.f }); });
         out.foods.sort(function (a, b) { return a.n.localeCompare(b.n, 'he'); });
       }
