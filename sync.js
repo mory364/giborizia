@@ -63,6 +63,12 @@
     // photos travel first, so a document never points at one that has not arrived
     const shots = {}, later = [];
     Object.keys(map).forEach(f => { const m = f.match(/^photos\/([A-Za-z0-9_-]{8,64})\.(jpg|png|webp|gif)$/); if (m) shots[m[1]] = f; });
+    // the ones this device lacks come several at a time
+    const lack = Object.keys(shots).filter(id => !have.has(id) && !base.photos[id] && settle(shots[id], map[shots[id]]));
+    for (let i = 0; i < lack.length; i += 4) {
+      await Promise.all(lack.slice(i, i + 4).map(async id => { const f = shots[id]; await S.keepPhoto(id, { type: TYPE[f.split('.').pop()], buf: S.unb64(await blob(map[f])) }); keep(base.photos, id, map[f]); base.photos[id].f = f; have.add(id); }));
+      await save();
+    }
     for (const id of new Set([...have, ...Object.keys(shots), ...Object.keys(base.photos)])) {
       const b = base.photos[id], f = shots[id] || (b && b.f), r = settle(f, shots[id] && map[f], b), here = have.has(id);
       if (here && !r) {
@@ -118,7 +124,7 @@
   window.addEventListener('gib-write', () => { if (running) again = true; else soon(1500); });
   window.addEventListener('online', () => soon(300));
   document.addEventListener('visibilitychange', () => { if (document.hidden ? timer : true) sync(); });
-  setInterval(() => { if (!document.hidden && state.s !== 'key' && state.s !== 'rights') sync(); }, 20000);
+  setInterval(() => { if (!document.hidden && state.s !== 'key' && state.s !== 'rights') sync(); }, 10000);
 
   async function connect(token) {
     const me = await call('GET', '/user', null, null, token).then(r => r.json());
@@ -130,6 +136,16 @@
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   }
 
+  // a phone added from the computer's code opens with the key after the #, which never leaves the device; it is used once
+  const KEY = /^(github_pat_|ghp_)\w{20,}$/, came = (location.hash.match(/^#k=(\w+)$/) || [])[1], link = KEY.test(came || '') ? came : null;
+  if (link) history.replaceState(null, '', location.pathname);
+  const mark = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  async function joinByLink() {
+    if (conf || !link) return; const m = await mark(link); if (await get('link') === m) return;
+    show({ s: 'work' });
+    try { await connect(link); await put('link', m); await sync(); } catch (e) { show({ s: e.code || 'http' }); }
+  }
+
   const SAY = { off: '', work: 'מסנכרן…', offline: 'אין אינטרנט. הכול נשמר כאן ויסונכרן כשהחיבור יחזור.', key: 'המפתח לא תקין או שפג תוקפו. צריך לנתק וליצור מפתח חדש.', rights: 'למפתח אין הרשאת כתיבה. ב-GitHub, תחת Contents, צריך לבחור Read and write.',
     repo: 'לא מצאתי את המאגר giborizia-data. צריך ליצור אותו ולסמן אותו במפתח.', public: 'המאגר giborizia-data ציבורי. צריך להפוך אותו לפרטי לפני שמחברים.', busy: 'GitHub עמוס כרגע. ננסה שוב עוד רגע.', http: 'הסנכרון לא הצליח. ננסה שוב עוד רגע.' };
   let paint = () => {};
@@ -138,19 +154,30 @@
     paint = () => {
       $('syOff').hidden = !!conf; $('syLive').hidden = !conf;
       $('syNote').textContent = state.s === 'ok' ? 'מסונכרן. עודכן ב-' + new Date(state.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '.' : SAY[state.s] ?? SAY.http;
-      label.textContent = !conf ? 'סנכרון וגיבוי' : state.s === 'ok' ? 'מסונכרן' : state.s === 'work' ? 'מסנכרן…' : 'לא מסונכרן';
+      const wait = state.s === 'work'; document.querySelector('#bkFirst b').textContent = wait ? 'מביא את הנתונים שלך…' : 'הנתונים שלך עוד לא כאן'; $('bkFirstFile').hidden = $('bkFirstSync').hidden = wait;
+      label.textContent = wait ? 'מסנכרן…' : !conf ? 'סנכרון וגיבוי' : state.s === 'ok' ? 'מסונכרן' : state.s === 'work' ? 'מסנכרן…' : 'לא מסונכרן';
     };
     $('syOn').addEventListener('click', async () => {
-      const t = $('syKey').value.trim(); if (!/^(github_pat_|ghp_)\w{20,}$/.test(t)) { $('syNote').textContent = 'זה לא נראה כמו מפתח. הוא מתחיל ב-github_pat_'; return; }
+      const t = $('syKey').value.trim(); if (!KEY.test(t)) { $('syNote').textContent = 'זה לא נראה כמו מפתח. הוא מתחיל ב-github_pat_'; return; }
       $('syOn').disabled = true; $('syNote').textContent = 'מתחבר…';
       try { await connect(t); $('syKey').value = ''; await sync(); } catch (e) { show({ s: e.code || 'http' }); }
       $('syOn').disabled = false;
     });
+    // the code a phone scans: it carries the key, so it is drawn here, only on request, and goes away by itself
+    let away = null; const qr = $('syQr'), hide = () => { clearTimeout(away); qr.hidden = true; $('syCode').textContent = ''; };
+    $('syPhone').addEventListener('click', async () => {
+      if (!qr.hidden) { hide(); return; }
+      if (!window.qrcode) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'qr.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+      const d = Object.fromEntries(await S.docs())[HOME + 'despair'], n = d && d.icon >= 1 && d.icon <= 32 ? d.icon : 15;
+      const q = window.qrcode(0, 'M'); q.addData(new URL('art/home/go.html', location.href.split('#')[0]).href + '#k=' + conf.token + '&i=' + n); q.make();
+      $('syCode').innerHTML = q.createSvgTag({ scalable: true, margin: 4 }); qr.hidden = false; qr.scrollIntoView({ block: 'nearest' }); away = setTimeout(hide, 180000);
+    });
+    $('bkClose').addEventListener('click', hide);
     $('syNow').addEventListener('click', () => { state = { s: 'work' }; paint(); sync(); });
     $('syOut').addEventListener('click', async () => {
       if (!sure) { sure = true; $('syOut').textContent = 'בטוח? הנתונים יישארו כאן'; setTimeout(() => { sure = false; $('syOut').textContent = 'ניתוק המכשיר הזה'; }, 4000); return; }
-      if (running) await running; conf = null; seen = null; await kv('readwrite', s => s.clear()); show({ s: 'off' });
+      if (running) await running; conf = null; seen = null; const used = await get('link'); hide(); await kv('readwrite', s => s.clear()); if (used) await put('link', used); show({ s: 'off' });
     });
-    get('conf').then(c => { conf = c || null; paint(); if (conf) sync(); }, () => {});
+    get('conf').then(c => { conf = c || null; paint(); if (conf) sync(); else joinByLink(); }, () => {});
   });
 })();

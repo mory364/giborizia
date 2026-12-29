@@ -2292,6 +2292,9 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 <style>
 #bkBox{z-index:90}
 #bkBox .dialog{width:min(420px,100%);background:#F6F1E4;color:#0d0b0c;border-radius:18px;font-family:"Assistant",system-ui,-apple-system,sans-serif}
+html #bkBox#bkBox .dialog{background:#F6F1E4!important;color:#0d0b0c!important;border-color:#0d0b0c!important;-webkit-text-fill-color:currentColor}
+html #bkBox#bkBox :is(h2,h3,p,li,label,.dialog-head){color:#0d0b0c!important;text-shadow:none!important}html #bkBox#bkBox .dialog-head{background:none!important}
+html #bkBox#bkBox :is(#bkClose,.quiet){background:none!important;color:#0d0b0c!important;border-color:#0d0b0c!important}html #bkBox#bkBox .bk-row button:not(.quiet){background:#0d0b0c!important;color:#F6F1E4!important}
 #bkBox p{margin:0 0 14px;font-size:16px;line-height:1.5}
 #bkBox .bk-row{display:grid;gap:10px}
 #bkBox button{font:700 17px "Assistant",system-ui,-apple-system,sans-serif;min-height:48px;padding:8px 18px;border:2px solid #0d0b0c;border-radius:14px;background:none;color:#0d0b0c;cursor:pointer}
@@ -2309,6 +2312,8 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 #bkBox label{display:block;font-weight:700;margin-bottom:6px}
 #syKey{box-sizing:border-box;width:100%;min-height:48px;margin-bottom:10px;padding:8px 12px;border:2px solid #0d0b0c;border-radius:14px;background:#fff;color:#0d0b0c;font:16px ui-monospace,Menlo,monospace}
 #syNote{min-height:24px;margin:10px 0 0!important}
+#syQr{margin-top:14px}#syCode{max-width:270px;margin:0 auto 10px;border-radius:14px;overflow:hidden;background:#fff}#syCode svg{display:block;width:100%;height:auto}
+@media (pointer:coarse){#syPhone,#syQr{display:none}}
 #bkBox .bk-row button.quiet{background:none;color:#0d0b0c}
 #topShade{position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);z-index:9999;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.2))}
 </style>
@@ -2329,7 +2334,8 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
       <input id="syKey" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
       <div class="bk-row"><button id="syOn" type="button">חיבור</button></div>
     </div>
-    <div id="syLive" hidden><div class="bk-row"><button id="syNow" type="button">סנכרון עכשיו</button><button id="syOut" class="quiet" type="button">ניתוק המכשיר הזה</button></div></div>
+    <div id="syLive" hidden><div class="bk-row"><button id="syPhone" type="button">חיבור הטלפון</button><button id="syNow" type="button">סנכרון עכשיו</button><button id="syOut" class="quiet" type="button">ניתוק המכשיר הזה</button></div>
+      <div id="syQr" hidden><div id="syCode"></div><p>פותחים את המצלמה בטלפון, מכוונים אל הברקוד ולוחצים על הקישור שמופיע. הברקוד הוא כמו סיסמה, אז לא לצלם ולא לשלוח אותו.</p></div></div>
     <p id="syNote" role="status"></p>
     <h3>גיבוי לקובץ</h3>
     <p>כדאי לשמור גיבוי מדי פעם. בלי סנכרון, מחיקת האפליקציה מוחקת גם את מה ששמור בה.</p>
