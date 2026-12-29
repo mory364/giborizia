@@ -2653,11 +2653,12 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   }
 
   function paintPlan() {
-    var z = series()[0];
+    var pts = series();
     keys.forEach(function (k) {
       var el = cells[k].plan; if (!el) return;
-      var on = !!z && times[k] > z.t; el.hidden = !on; if (!on) return;
-      var v = fmt(z.w + (GOAL - z.w) * (times[k] - z.t) / (END - z.t));
+      var z = pts.filter(function (p) { return p.t < times[k]; }).pop();
+      el.hidden = !z; if (!z) return;
+      var v = fmt(z.w <= GOAL ? GOAL : z.w + (GOAL - z.w) * (times[k] - z.t) / (END - z.t));
       el.firstChild.textContent = v; el.setAttribute('aria-label', 'לפי היעד, ב־' + k + ' המשקל אמור להיות ' + v + ' ק״ג');
     });
   }
