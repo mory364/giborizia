@@ -1623,6 +1623,10 @@ html[data-hen] #splash .swatches .name{display:none}
 .hen-opt{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:7px;text-align:center;font:700 15px/1.2 "GibHe",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;border-radius:16px;padding:6px 4px}
 .hen-opt .hen-tile{width:100%;max-width:140px;aspect-ratio:1;border-radius:24%;box-shadow:0 0 0 2px #0d0b0c,3px 6px 0 1px rgba(0,0,0,.26)}
 .hen-opt[aria-checked="true"]{background:#0d0b0c;color:#F6F1E4}
+.hen-favs{display:contents}.hen-cell{position:relative;display:grid}
+.hen-star{all:unset;box-sizing:border-box;position:absolute;top:-3px;left:-3px;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;border-radius:50%;-webkit-tap-highlight-color:transparent}
+.hen-star svg{width:30px;height:30px;padding:5px;box-sizing:border-box;border-radius:50%;background:#F6F1E4;box-shadow:0 0 0 2px #0d0b0c;fill:none;stroke:#0d0b0c;stroke-width:2;stroke-linejoin:round}
+.hen-star[aria-pressed="true"] svg{background:#0d0b0c;fill:#F4C22B;stroke:#F4C22B}
 .hen-opt[aria-checked="true"] .hen-tile{box-shadow:0 0 0 3px #F6F1E4}
 .hen-opt:focus-visible,#henPick button:focus-visible{outline:3px solid #2346C7;outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.hen-opt:hover .hen-tile{box-shadow:0 0 0 2px #0d0b0c,0 0 0 5px #F4C22B}}
@@ -2702,13 +2706,14 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     return Date.UTC(mo >= 9 ? 2026 : 2027, mo, +p[0]);
   }
   function clean(s) {
-    var out = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, calReset2: 1, fdSeed1: 1, wRestore1: 1, wClear1: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '', hen: '', henLast: '', icon: 0, blur: 0 };
+    var out = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, calReset2: 1, fdSeed1: 1, wRestore1: 1, wClear1: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '', hen: '', henLast: '', henFav: {}, icon: 0, blur: 0 };
     if (s && typeof s === 'object') {
       for (var k in (s.done || {})) if (okKey(k)) out.done[k] = 1;
       for (var w in (s.weights || {})) if (okKey(w) && typeof s.weights[w] === 'number') out.weights[w] = s.weights[w];
       if (typeof s.palette === 'string' && PAL_IDS.indexOf(s.palette) >= 0) out.palette = s.palette;
       if (typeof s.hen === 'string' && henBy(s.hen)) out.hen = s.hen;
       if (typeof s.henLast === 'string' && henBy(s.henLast)) out.henLast = s.henLast;
+      if (s.henFav && typeof s.henFav === 'object') Object.keys(s.henFav).forEach(function (id) { if (henBy(id) && s.henFav[id] > 0) out.henFav[id] = +s.henFav[id]; });
       out.icon = goodIcon(s.icon); out.blur = s.blur ? 1 : 0;
       if (typeof s.goal === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(s.goal)) out.goal = s.goal;
       (Array.isArray(s.photos) ? s.photos : []).forEach(function (ph) {
@@ -2773,7 +2778,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!ref) return;
     if (writing) { again = true; return; }
     writing = true;
-    ref.set({ goalW: state.goalW, wipe1: 1, wipe2: 1, wipe3: 1, wRestore1: 1, wClear1: 1, photoW: state.photoW, fdSeed1: 1, food: state.food, foods: state.foods, meals: state.meals, macro: state.macro, water: state.water, waterGoal: state.waterGoal, done: state.done, weights: state.weights, notes: state.notes, cal: state.cal, eaten: state.eaten, steps: state.steps, workout: state.workout, calGoal: state.calGoal, calReset2: 1, photos: state.photos, goal: state.goal, palette: state.palette, hen: state.hen || '', henLast: state.henLast || '', icon: state.icon || 0, blur: state.blur ? 1 : 0 }).then(function () {
+    ref.set({ goalW: state.goalW, wipe1: 1, wipe2: 1, wipe3: 1, wRestore1: 1, wClear1: 1, photoW: state.photoW, fdSeed1: 1, food: state.food, foods: state.foods, meals: state.meals, macro: state.macro, water: state.water, waterGoal: state.waterGoal, done: state.done, weights: state.weights, notes: state.notes, cal: state.cal, eaten: state.eaten, steps: state.steps, workout: state.workout, calGoal: state.calGoal, calReset2: 1, photos: state.photos, goal: state.goal, palette: state.palette, hen: state.hen || '', henLast: state.henLast || '', henFav: state.henFav || {}, icon: state.icon || 0, blur: state.blur ? 1 : 0 }).then(function () {
       note('נשמר');
     }).catch(function (e) {
       note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true);
@@ -3368,16 +3373,43 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !iconPick.hidden) { e.stopImmediatePropagation(); closeIcons(); } }, true);
   var henPick = document.getElementById('henPick'), henFrom = null;
   function setHen(id) { state.hen = id; applyPalette(state.palette); applyHen(id); drawMini(); persist(); renderSwatches(); closeHen(); }
+  var favs = null;
+  function favIds() { var f = state.henFav || {}; return Object.keys(f).filter(henBy).sort(function (a, b) { return f[a] - f[b]; }); }
+  function henCell(h) {
+    var c = document.createElement('div'); c.className = 'hen-cell';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'hen-opt'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', state.hen === h.id ? 'true' : 'false');
+    b.appendChild(henTile(h)); var t = document.createElement('span'); t.textContent = (h.num ? h.num + '. ' : '') + h.n; b.appendChild(t);
+    b.addEventListener('click', function () { setHen(h.id); }); c.appendChild(b);
+    var s = document.createElement('button'); s.type = 'button'; s.className = 'hen-star'; s.setAttribute('data-fav', h.id); s.setAttribute('aria-label', 'מועדף: ' + h.n); s.setAttribute('aria-pressed', state.henFav && state.henFav[h.id] ? 'true' : 'false');
+    s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>';
+    s.addEventListener('click', function () { toggleFav(h.id, s); }); c.appendChild(s);
+    return c;
+  }
+  function drawFavs() {
+    favs.innerHTML = '';
+    var t = document.createElement('h3'), ids = favIds(); t.className = 'hen-sub'; t.textContent = 'המועדפים שלי'; favs.appendChild(t);
+    if (!ids.length) { var p = document.createElement('p'); p.className = 'hen-why'; p.textContent = 'לחיצה על הכוכב שליד רקע תשים אותו כאן, ראשון.'; favs.appendChild(p); }
+    ids.forEach(function (id) { favs.appendChild(henCell(henBy(id))); });
+  }
+  function toggleFav(id, s) {
+    var d = henPick.firstElementChild, g = favs.parentNode, inFavs = favs.contains(s), at = s.getBoundingClientRect().top;
+    if (!state.henFav) state.henFav = {};
+    if (state.henFav[id]) delete state.henFav[id]; else state.henFav[id] = Date.now();
+    persist(); drawFavs();
+    [].forEach.call(g.querySelectorAll('.hen-star'), function (x) { if (x.getAttribute('data-fav') === id) x.setAttribute('aria-pressed', state.henFav[id] ? 'true' : 'false'); });
+    if (!inFavs) d.scrollTop += s.getBoundingClientRect().top - at;
+    else (favs.querySelector('.hen-star') || document.getElementById('henClose')).focus({ preventScroll: true });
+  }
   function openHen() {
     henFrom = '#' + this.id;
     var g = document.getElementById('henGrid'); g.innerHTML = '';
     function sub(t) { var p = document.createElement('h3'); p.className = 'hen-sub'; p.textContent = t; g.appendChild(p); }
+    favs = document.createElement('div'); favs.className = 'hen-favs'; g.appendChild(favs); drawFavs();
     HEN.forEach(function (h, k) {
       if (!k) sub('7 הצבעים של גיבורציה 1.0'); else if (HEN[k - 1].grp && !h.grp) sub('20 הסגנונות שהיו'); else if (h.grp && h.grp !== 'c' && h.grp !== HEN[k - 1].grp) sub(h.grp === 'sky' ? '20 חדשים: שמיים ונוף' : h.grp === 'al' ? 'וייב אבלטון' : 'וייב לוג׳יק פרו'); else if (h.num && !HEN[k - 1].num) { sub('חדשים'); var p = document.createElement('p'); p.className = 'hen-why'; p.textContent = 'המספר הוא המספר של האייקון. 1, 2, 4, 9, 13, 15 ו־23 כבר נמצאים למעלה.'; g.appendChild(p); }
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'hen-opt'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', state.hen === h.id ? 'true' : 'false');
-      b.appendChild(henTile(h)); var t = document.createElement('span'); t.textContent = (h.num ? h.num + '. ' : '') + h.n; b.appendChild(t);
-      b.addEventListener('click', function () { setHen(h.id); }); g.appendChild(b);
+      g.appendChild(henCell(h));
     });
+    if (favIds().length) henPick.place = 0;
     henPick.hidden = false; document.getElementById('henClose').focus({ preventScroll: true }); keepPlace(henPick);
   }
   [henPick, iconPick].forEach(function (p) { p.addEventListener('wheel', function (e) { if (e.target === p) e.preventDefault(); }, { passive: false }); });
