@@ -329,6 +329,24 @@ button.day .tap { display: block; width: 100%; height: 100%; min-height: 20px; }
   width: 52px; height: 52px; border-radius: 50%; border: none; padding: 0; cursor: pointer; background: var(--today); color: var(--on-accent);
   box-shadow: 0 2px 8px rgba(0,0,0,.2); display: grid; place-content: center; justify-items: center; line-height: 1; gap: 1px; }
 .wbadge[hidden] { display: none; }
+/* the weight the goal asks for on a Wednesday: a see-through badge, which a real weight pushes to the bottom of the day */
+.plan { position: absolute; left: 50%; top: calc(50% + 6px); transform: translate(-50%, -50%); width: 46px; height: 46px; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 1px; line-height: 1; border: 1.5px dashed currentColor; border-radius: 50%; color: var(--ink); opacity: .5; pointer-events: none; }
+.plan[hidden] { display: none; }
+.plan b { font: 700 14px/1 var(--body); font-variant-numeric: tabular-nums; }
+.plan small { font: 600 8.5px/1 var(--body); }
+td:not(.future):not(.has-w) .plan { top: calc(50% - 3px); width: 35px; height: 35px; gap: 0; }
+td:not(.future):not(.has-w) .plan b { font-size: 12px; }
+td:not(.future):not(.has-w) .plan small { display: none; }
+td.last.future .plan { top: calc(50% + 13px); width: 42px; height: 42px; }
+td.has-w .plan { left: auto; right: 7px; top: auto; bottom: 6px; transform: none; width: auto; height: auto; border: 0; opacity: .6; }
+td.has-w .plan b { font-size: 12px; }
+td.has-w .plan small { display: none; }
+@media (max-width: 480px) {
+  td:not(.future):not(.has-w) .plan { top: calc(50% + 3px); }
+  td.last.future .plan { top: calc(50% + 18px); }
+  td.has-w .plan { left: 0; right: 0; top: 33px; bottom: auto; }
+  td.has-w .plan b { font-size: 11px; }
+}
 .wbadge b { font: 700 17px var(--body); font-variant-numeric: tabular-nums; }
 .wbadge small { font: 600 9px var(--body); color: var(--on-accent); opacity: .8; }
 .wbadge:focus-visible { outline: 2px solid var(--today); outline-offset: 2px; }
@@ -2485,7 +2503,8 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       '<button class="wbadge" type="button" hidden aria-label="עריכת המשקל ב־' + key + '"><b></b><small>ק״ג</small></button>' +
       '<button class="cal" type="button" aria-label="חריגה או איזון בקלוריות ב־' + key + '"></button>' +
       '<svg class="x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0 L0 100" vector-effect="non-scaling-stroke"/></svg>';
-    cells[key] = { td: td, btn: td.querySelector('button.day'), dateBtn: td.querySelector('button.date'), input: td.querySelector('input'), badge: td.querySelector('.wbadge'), cal: td.querySelector('button.cal') };
+    if (wd === 3) td.insertAdjacentHTML('beforeend', '<span class="plan" role="img" hidden><b></b><small>ק״ג</small></span>');
+    cells[key] = { td: td, plan: td.querySelector('.plan'), btn: td.querySelector('button.day'), dateBtn: td.querySelector('button.date'), input: td.querySelector('input'), badge: td.querySelector('.wbadge'), cal: td.querySelector('button.cal') };
     if (LOCK_FUTURE && t > today + OPEN_AHEAD * DAY) {
       var cf = cells[key];
       td.classList.add('future');
@@ -2633,8 +2652,17 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     return best == null ? null : { k: best, t: keyTime(best), w: all[best] };
   }
 
+  function paintPlan() {
+    var z = series()[0];
+    keys.forEach(function (k) {
+      var el = cells[k].plan; if (!el) return;
+      var on = !!z && times[k] > z.t; el.hidden = !on; if (!on) return;
+      var v = fmt(z.w + (GOAL - z.w) * (times[k] - z.t) / (END - z.t));
+      el.firstChild.textContent = v; el.setAttribute('aria-label', 'לפי היעד, ב־' + k + ' המשקל אמור להיות ' + v + ' ק״ג');
+    });
+  }
   function stats() {
-    paintWeeks();
+    paintWeeks(); paintPlan();
     withKg(document.getElementById('sGoal'), fmt(GOAL));
     var n = keys.filter(function (k) { return state.done[k]; }).length;
     var fromToday = today < START ? total : Math.max(0, Math.round((END - today) / DAY) + 1);
