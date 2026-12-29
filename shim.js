@@ -171,6 +171,35 @@
     location.replace(location.pathname);
   }
 
+  // a mouse wheel moves a page in jumps, so it is turned into one soft movement; a trackpad is already soft and is left alone
+  function glide() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let el = null, to = 0, pos = 0, last = 0, raf = 0, soft = 0;
+    const room = (e, d) => d < 0 ? e.scrollTop > 0 : e.scrollTop + e.clientHeight < e.scrollHeight - 1, root = document.scrollingElement;
+    const find = (n, d) => {
+      for (let e = n.nodeType === 1 ? n : n.parentElement; e && e !== document.body && e !== root; e = e.parentElement) {
+        if (e.scrollHeight <= e.clientHeight + 1) continue; const s = getComputedStyle(e); if (!/auto|scroll/.test(s.overflowY)) continue;
+        if (room(e, d)) return e; if (/contain|none/.test(s.overscrollBehaviorY)) return null;
+      }
+      return getComputedStyle(document.body).overflowY !== 'hidden' && getComputedStyle(root).overflowY !== 'hidden' && room(root, d) ? root : null;
+    };
+    const step = now => {
+      const dt = Math.min(now - last, 50); last = now;
+      if (Math.abs(el.scrollTop - pos) > 2) { raf = 0; el = null; return; }  // something else moved it
+      pos += (to - pos) * (1 - Math.exp(-dt / 90)); if (Math.abs(to - pos) < .5) pos = to;
+      el.scrollTop = pos; if (pos === to) { raf = 0; el = null; return; } raf = requestAnimationFrame(step);
+    };
+    window.addEventListener('wheel', e => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const w = e.wheelDeltaY || 0, wheel = e.deltaMode === 1 || (w && w % 120 === 0 && w !== -3 * e.deltaY);
+      if (!wheel || e.timeStamp - soft < 200) { if (!wheel) soft = e.timeStamp; if (raf) { cancelAnimationFrame(raf); raf = 0; el = null; } return; }
+      const d = Math.sign(e.deltaY) * Math.max(Math.abs(e.deltaMode === 1 ? e.deltaY * 34 : e.deltaY), Math.min(Math.abs(w), 480) * .6), t = el && raf && el.contains(e.target) && room(el, d) ? el : find(e.target, d);
+      if (!t) return; e.preventDefault();
+      if (t !== el || !raf) { el = t; pos = to = t.scrollTop; }
+      to = Math.max(0, Math.min(t.scrollHeight - t.clientHeight, (Math.sign(to - pos) === -Math.sign(d) ? pos : to) + d));
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+    }, { passive: false });
+  }
   // on a computer: a real full screen, remembered for the next entrance, and the browser's own bar in the colour of the background
   function desk() {
     const root = document.documentElement, bs = [...document.querySelectorAll('[data-fs]')], inst = document.getElementById('inBtn'), KEY = 'gib-full';
@@ -178,11 +207,17 @@
     const want = v => { try { if (v === undefined) return localStorage.getItem(KEY) === '1'; localStorage.setItem(KEY, v ? '1' : '0'); } catch (e) {} };
     const enter = () => { const p = go.call(root); if (p && p.catch) p.catch(() => {}); };
     if (go) {
-      const label = () => bs.forEach(b => { b.querySelector('span').textContent = isFull() ? 'יציאה ממסך מלא' : 'מסך מלא'; });
+      const label = () => bs.forEach(b => { const t = isFull() ? 'יציאה ממסך מלא' : 'מסך מלא', s = b.querySelector('span'); if (s) s.textContent = t; else { b.title = t; b.setAttribute('aria-label', t); } });
       bs.forEach(b => { b.hidden = false; b.addEventListener('click', () => { if (isFull()) { want(false); out.call(document); } else { want(true); enter(); } }); });
       ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, label));
-      document.getElementById('splash').addEventListener('click', e => { if (want() && !isFull() && e.target.closest('.go')) enter(); }, true);
+      // it holds in every screen: Escape closes the open screen and not the full one, and after a reload the first click brings it back
+      const busy = () => [...document.querySelectorAll('#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp,.overlay')].some(x => !x.hidden);
+      let held = false;
+      window.addEventListener('keydown', e => { if (e.key !== 'Escape' || !isFull()) return; held = busy(); if (!held && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { want(false); out.call(document); } }, true);
+      ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { if (isFull()) { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); } else if (!document.hidden && !held && !busy()) want(false); held = false; }));
+      document.addEventListener('click', e => { if (want() && !isFull() && !e.target.closest('[data-fs]')) enter(); }, true);
     }
+    glide();
     let offer = null;
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; inst.hidden = false; });
     window.addEventListener('appinstalled', () => { inst.hidden = true; });

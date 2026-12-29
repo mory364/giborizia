@@ -2056,6 +2056,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 @media (max-width:480px){#monthsApp .m-mirror :is(.side-row,.stats){justify-content:flex-start;gap:12px 20px}#monthsApp .m-mirror .stat b{font-size:30px}#monthsApp .m-mirror .stat .unit{font-size:.5em}#monthsApp .m-mirror{gap:22px}}
 :root{--glass:72%}
 @media (pointer:coarse){:root{--glass:88%}*,*::before,*::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}#splash .rule{width:120px}.hen-fig img{opacity:1}}
+.back.fs-i:not([hidden]){display:inline-flex;align-items:center;justify-content:center;padding-inline:12px;margin-inline:auto 10px}.hright .back.fs-i,.j-btn~.back.fs-i{margin-inline:0}@media (pointer:fine){html[data-hen] body,#tasksApp{background-attachment:scroll!important}#henArt{will-change:transform;contain:strict}:is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp,.dialog,.s-sheet){will-change:scroll-position}#splash.out .hen-fig img,#splash[hidden] .hen-fig img{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2150,7 +2151,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 <div class="t-wrap">
   <header class="t-head">
     <div class="pg-t"><button id="logoTasks" class="title-btn page-logo" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"></button><h2 class="t-title" id="t-pageTitle">משימות</h2></div>
-    <div class="hright"><div class="pal-row" role="radiogroup" aria-label="צבעים"><div class="row" id="swRowTasks"></div></div><button class="back" id="t-homeTasks" type="button" hidden>משימות</button><button class="back" id="t-close" type="button">לגיבורציה</button></div>
+    <div class="hright"><div class="pal-row" role="radiogroup" aria-label="צבעים"><div class="row" id="swRowTasks"></div></div><button class="back" id="t-homeTasks" type="button" hidden>משימות</button><button class="back fs-i" data-fs type="button" aria-label="מסך מלא" title="מסך מלא" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="back" id="t-close" type="button">לגיבורציה</button></div>
   </header>
   <div class="cols">
   <div id="t-main">
@@ -2193,7 +2194,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 <div class="s-wrap">
   <header class="s-head">
     <div><div class="pg-t"><button id="logoSched" class="title-btn page-logo" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"></button><h2 id="s-title">לו״ז שבועי</h2></div><div class="s-sub">כותבים בכל שעה מה עושים. הלו״ז חוזר כל שבוע</div></div>
-    <button class="back" id="s-close" type="button">לגיבורציה</button>
+    <button class="back fs-i" data-fs type="button" aria-label="מסך מלא" title="מסך מלא" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="back" id="s-close" type="button">לגיבורציה</button>
   </header>
   <div class="s-days" id="s-days" role="group" aria-label="בחירת יום"></div>
   <div class="s-sheet" id="s-sheet"><table id="s-tbl" aria-label="לו״ז שבועי, חצי שעה בכל שורה"></table></div>
@@ -2209,7 +2210,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
       <button class="j-btn" id="j-today" type="button">היום</button>
       <button class="j-btn" id="j-browse" type="button" aria-haspopup="dialog">דפדוף</button>
       <button class="j-btn" id="j-font" type="button" aria-pressed="false" title="כתב יד או אותיות דפוס">דפוס</button>
-      <button class="back" id="j-close" type="button">לגיבורציה</button>
+      <button class="back fs-i" data-fs type="button" aria-label="מסך מלא" title="מסך מלא" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="back" id="j-close" type="button">לגיבורציה</button>
     </div>
   </header>
   <div class="j-book" id="j-book">
@@ -2254,7 +2255,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
  <div class="m-wrap" id="g-main">
   <header class="m-head">
     <div class="m-title"><div class="pg-t"><button id="logoGym" class="title-btn page-logo" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"></button><h2 id="g-title">אימונים</h2></div><div class="pal-row" role="radiogroup" aria-label="צבעים"><div class="row" id="swRowGym"></div></div></div>
-    <button class="back" id="g-close" type="button">לגיבורציה</button>
+    <button class="back fs-i" data-fs type="button" aria-label="מסך מלא" title="מסך מלא" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="back" id="g-close" type="button">לגיבורציה</button>
   </header>
   <div class="g-tabs" id="g-tabs" role="group" aria-label="ימי אימון"></div>
   <div class="g-run" id="g-run"></div>
@@ -2275,7 +2276,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 <div class="m-wrap">
   <header class="m-head">
     <div class="m-title"><div class="pg-t"><button id="logoMonths" class="title-btn page-logo" type="button" aria-haspopup="dialog" aria-label="בחירת רקע לגיבורציה 2.0"></button><h2 id="m-title">חודשים</h2></div><div class="pal-row" role="radiogroup" aria-label="צבעים"><div class="row" id="swRowMonths"></div></div></div>
-    <button class="back" id="m-close" type="button">לגיבורציה</button>
+    <button class="back fs-i" data-fs type="button" aria-label="מסך מלא" title="מסך מלא" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="back" id="m-close" type="button">לגיבורציה</button>
   </header>
   <header class="m-mirror" id="m-sum" role="group" aria-label="הנתונים של גיבורציה"></header>
   <div class="m-nav"><button class="m-arrow" id="m-prev" type="button" aria-label="החודש הקודם">→</button><b id="m-label" aria-live="polite"></b><button class="m-arrow" id="m-next" type="button" aria-label="החודש הבא">←</button></div>
