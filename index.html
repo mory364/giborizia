@@ -2284,7 +2284,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
       <tbody id="m-grid"></tbody>
     </table>
   </div>
-  <section class="m-card" aria-labelledby="m-all"><h3 id="m-all">כל החודשים</h3><div class="m-list" id="m-list"></div></section>
+  <section class="m-card" aria-labelledby="m-all"><h3 id="m-all"></h3><div class="plot-key" id="m-key"></div><div class="plot" id="m-plot"></div></section>
   <span class="m-note" id="m-note" role="status"></span>
 </div>
 </div>
@@ -5056,7 +5056,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       const c = el('div', box.className);
       box.querySelectorAll('.stat').forEach(o => {
         const n = el('div', o.className); n.classList.remove('fit', 'goal-stat'); if (o.title) n.title = o.title;
-        [].forEach.call(o.children, k => { const m = k.cloneNode(true); m.removeAttribute('id'); m.removeAttribute('style'); if (k.style.direction) m.style.direction = k.style.direction; if (k.tagName === 'SPAN') m.textContent = k.textContent.replace(' ✎', ''); n.appendChild(m); });
+        [].forEach.call(o.children, k => { const m = k.cloneNode(true); m.removeAttribute('id'); m.removeAttribute('style'); if (k.style.direction) m.style.direction = k.style.direction; if (k.tagName === 'SPAN') m.textContent = k.textContent.replace(/ [✎›]$/, ''); n.appendChild(m); });
         c.appendChild(n);
       });
       sum.appendChild(c);
@@ -5073,28 +5073,57 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (built !== shown) { built = shown; build(i.y, i.m); setTimeout(() => $('m-grid').classList.add('m-old'), 600); }
     paintCells(w);
     mirror();
-    const list = $('m-list'), rows = []; list.textContent = '';
-    let prev = null;
-    for (let mk = lo; mk <= hi; mk++) {
-      const q = info(w, mk), b = el('button', 'm-row'); b.type = 'button';
-      if (mk === shown) b.setAttribute('aria-current', 'true');
-      const name = el('span', null, MONTHS[q.m] + ' ' + q.y); name.appendChild(el('small', null, q.v.length ? (q.v.length === 1 ? 'שקילה אחת' : q.v.length + ' שקילות') : 'אין שקילות')); b.appendChild(name);
-      const a = el('span', null, q.avg == null ? '–' : fmt(q.avg)); a.appendChild(el('small', null, 'ממוצע')); b.appendChild(a);
-      const df = q.avg != null && prev != null ? r1(q.avg - prev) : null;
-      const c = el('span', df < 0 ? 'down' : df > 0 ? 'up' : '', df == null ? '–' : signed(df)); c.appendChild(el('small', null, 'שינוי')); b.appendChild(c);
-      if (q.avg != null) prev = q.avg;
-      b.addEventListener('click', () => { go(mk); app.scrollTo({ top: 0, behavior: 'smooth' }); });
-      rows.push(b);
-    }
-    rows.reverse().forEach(b => list.appendChild(b));
+    graph(w, i);
   }
+  let drawn = '';
+  function graph(w, i) {
+    const box = $('m-plot'), last = new Date(i.y, i.m + 1, 0).getDate(), W = Math.max(280, Math.round(box.clientWidth || 600)), pts = [];
+    for (let d = 1; d <= last; d++) { const v = w[iso(i.y, i.m, d)]; if (v != null) pts.push({ d, w: v }); }
+    const sig = JSON.stringify([shown, W, pts]); if (sig === drawn) return; drawn = sig;
+    const short = n => fmt(n).replace(/\.0$/, ''), date = p => p.d + '.' + (i.m + 1), key = $('m-key');
+    $('m-all').textContent = 'הגרף של ' + MONTHS[i.m];
+    box.textContent = ''; key.textContent = '';
+    if (!pts.length) { key.textContent = 'אין שקילות בחודש הזה'; return; }
+    const a = pts[0], z = pts[pts.length - 1], df = r1(z.w - a.w);
+    key.append('ממוצע ' + short(i.avg) + KG);
+    if (pts.length > 1) { key.append(' · מהשקילה הראשונה '); key.append(el('b', df < 0 ? 'down' : df > 0 ? 'up' : '', signed(df))); key.append(KG); }
+    const H = Math.round(Math.min(300, Math.max(210, W * .42))), L = 40, R = 16, T = 24, B = 28, iw = W - L - R, ih = H - T - B;
+    const lo = Math.min(...pts.map(p => p.w)), hi = Math.max(...pts.map(p => p.w)), step = [.5, 1, 2, 5, 10, 20].find(s => (hi - lo + s) / s <= 5) || 50;
+    let y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step; if (y0 === y1) { y0 -= step; y1 += step; }
+    const X = d => L + (d - 1) / (last - 1) * iw, Y = v => T + (y1 - v) / (y1 - y0) * ih, f = n => n.toFixed(1);
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="גרף המשקל ב' + MONTHS[i.m] + ' ' + i.y + '"><g class="grid axis">';
+    for (let v = y0; v <= y1 + 1e-9; v += step) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + f(Y(v)) + '" y2="' + f(Y(v)) + '"/><text x="' + (L - 8) + '" y="' + f(Y(v)) + '" text-anchor="end" dominant-baseline="middle">' + short(v) + '</text>';
+    [1, 8, 15, 22, last].forEach(d => { s += '<text x="' + f(X(d)) + '" y="' + (H - 8) + '" text-anchor="' + (d === 1 ? 'start' : d === last ? 'end' : 'middle') + '">' + d + '.' + (i.m + 1) + '</text>'; });
+    const line = pts.map((p, k) => (k ? 'L' : 'M') + f(X(p.d)) + ' ' + f(Y(p.w))).join(' ');
+    s += '</g>';
+    if (pts.length > 1) s += '<path class="area" d="' + line + ' L' + f(X(z.d)) + ' ' + (T + ih) + ' L' + f(X(a.d)) + ' ' + (T + ih) + ' Z"/><path class="series" d="' + line + '"/>';
+    pts.forEach(p => { s += '<circle class="pt" cx="' + f(X(p.d)) + '" cy="' + f(Y(p.w)) + '" r="' + (p === z ? 5 : 4) + '"/>'; });
+    (pts.length > 1 ? [a, z] : [z]).forEach(p => {
+      const near = p === a && z.d - a.d < 5 && pts.length > 1; if (near) return;
+      const x = X(p.d), side = x > W - 60 ? 'end' : x < L + 30 ? 'start' : 'middle', o = p === a ? pts[1] : pts[pts.length - 2], below = o && o.w > p.w && Y(p.w) + 20 < T + ih;
+      s += '<text class="endlabel" x="' + f(x) + '" y="' + f(Y(p.w) + (below ? 20 : -11)) + '" text-anchor="' + side + '">' + short(p.w) + '</text>';
+    });
+    s += '<line class="cross" y1="' + T + '" y2="' + (T + ih) + '" visibility="hidden"/><rect class="hit" x="' + (L - 10) + '" y="0" width="' + (iw + 20) + '" height="' + (H - B) + '"/></svg>';
+    box.innerHTML = s;
+    const tip = el('div', 'tip'); tip.hidden = true; box.appendChild(tip);
+    const svg = box.querySelector('svg'), hit = box.querySelector('.hit'), cross = box.querySelector('.cross');
+    const show = e => {
+      const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, p = pts.reduce((b, q) => Math.abs(X(q.d) - x) < Math.abs(X(b.d) - x) ? q : b);
+      cross.setAttribute('x1', X(p.d)); cross.setAttribute('x2', X(p.d)); cross.setAttribute('visibility', 'visible');
+      tip.hidden = false; tip.textContent = date(p) + ' · ' + short(p.w) + KG;
+      tip.style.left = Math.min(Math.max(X(p.d) * r.width / W, 60), r.width - 60) + 'px'; tip.style.top = Y(p.w) * r.height / H + 'px';
+    };
+    hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; });
+  }
+  window.addEventListener('resize', () => { if (!app.hidden) render(); });
   function go(mk) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); shown = mk; render(); }
   $('m-prev').addEventListener('click', () => go(shown - 1));
   $('m-next').addEventListener('click', () => go(shown + 1));
 
   function open() {
     const n = now(); shown = mkey(n.getFullYear(), n.getMonth());
-    app.hidden = false; document.body.style.overflow = 'hidden'; app.scrollTop = 0; built = null; render(); $('m-close').focus();
+    app.hidden = false; document.body.style.overflow = 'hidden'; app.scrollTop = 0; built = null; drawn = ''; render(); $('m-close').focus();
   }
   function close() {
     if (app.contains(document.activeElement)) document.activeElement.blur();
