@@ -329,24 +329,40 @@ button.day .tap { display: block; width: 100%; height: 100%; min-height: 20px; }
   width: 52px; height: 52px; border-radius: 50%; border: none; padding: 0; cursor: pointer; background: var(--today); color: var(--on-accent);
   box-shadow: 0 2px 8px rgba(0,0,0,.2); display: grid; place-content: center; justify-items: center; line-height: 1; gap: 1px; }
 .wbadge[hidden] { display: none; }
-/* the weight the goal asks for on a Wednesday: a see-through badge, which a real weight pushes to the bottom of the day */
-.plan { position: absolute; left: 50%; top: calc(50% + 6px); transform: translate(-50%, -50%); width: 46px; height: 46px; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 1px; line-height: 1; border: 1.5px dashed currentColor; border-radius: 50%; color: var(--ink); opacity: .5; pointer-events: none; }
-.plan[hidden] { display: none; }
+/* check-ins: see-through badges, the official goal first and option B beside it; a real weight pushes them to the bottom of the day */
+.plan { position: absolute; left: 50%; top: calc(50% + 6px); transform: translate(-50%, -50%); display: flex; gap: 4px; color: var(--ink); opacity: .5; pointer-events: none; }
+.plan .pt { width: 46px; height: 46px; box-sizing: border-box; display: grid; place-content: center; justify-items: center; gap: 1px; line-height: 1; border: 1.5px dashed currentColor; border-radius: 50%; }
 .plan b { font: 700 14px/1 var(--body); font-variant-numeric: tabular-nums; }
 .plan small { font: 600 8.5px/1 var(--body); }
-td:not(.future):not(.has-w) .plan { top: calc(50% - 3px); width: 35px; height: 35px; gap: 0; }
+.plan.two .pt { width: 40px; height: 40px; }
+.plan.two b { font-size: 12.5px; }
+td:not(.future):not(.has-w) .plan { top: calc(50% - 3px); gap: 3px; }
+td:not(.future):not(.has-w) .plan .pt { width: 35px; height: 35px; gap: 0; }
 td:not(.future):not(.has-w) .plan b { font-size: 12px; }
-td:not(.future):not(.has-w) .plan small { display: none; }
-td.last.future .plan { top: calc(50% + 13px); width: 42px; height: 42px; }
-td.has-w .plan { left: auto; right: 7px; top: auto; bottom: 6px; transform: none; width: auto; height: auto; border: 0; opacity: .6; }
+td:not(.future):not(.has-w) .plan:not(.two) small { display: none; }
+td.last.future .plan { top: calc(50% + 13px); }
+td.last.future .plan .pt { width: 42px; height: 42px; }
+td.has-w .plan { left: auto; right: 7px; top: auto; bottom: 6px; transform: none; opacity: .6; gap: 6px; }
+td.has-w .plan .pt { display: flex; gap: 2px; align-items: baseline; width: auto; height: auto; border: 0; }
 td.has-w .plan b { font-size: 12px; }
-td.has-w .plan small { display: none; }
+td.has-w .plan .pt:not(.b) small { display: none; }
 @media (max-width: 480px) {
   td:not(.future):not(.has-w) .plan { top: calc(50% + 3px); }
   td.last.future .plan { top: calc(50% + 18px); }
-  td.has-w .plan { left: 0; right: 0; top: 33px; bottom: auto; }
+  .plan.two { flex-direction: column; gap: 3px; }
+  .plan.two .pt { width: 34px; height: 34px; }
+  .plan.two b { font-size: 11.5px; }
+  .plan.two small { font-size: 7.5px; }
+  td:is(.last.future, :not(.future):not(.has-w)) .plan.two { gap: 3px; border: 1.5px dashed currentColor; border-radius: 10px; padding: 4px 4px; }
+  td:is(.last.future, :not(.future):not(.has-w)) .plan.two .pt { display: flex; gap: 2px; align-items: baseline; justify-content: center; width: auto; height: auto; border: 0; }
+  td:is(.last.future, :not(.future):not(.has-w)) .plan.two .pt:not(.b) small { display: none; }
+  td.has-w .plan { left: 0; right: 0; top: 33px; bottom: auto; justify-content: center; }
   td.has-w .plan b { font-size: 11px; }
+  td.has-w .plan.two { flex-direction: row; gap: 3px; }
+  td.has-w .plan.two b { font-size: 9.5px; }
+  td.has-w .plan.two small { display: none; }
 }
+.plan[hidden], .plan .pt[hidden], td .plan .pt[hidden] { display: none !important; }
 .wbadge b { font: 700 17px var(--body); font-variant-numeric: tabular-nums; }
 .wbadge small { font: 600 9px var(--body); color: var(--on-accent); opacity: .8; }
 .wbadge:focus-visible { outline: 2px solid var(--today); outline-offset: 2px; }
@@ -584,11 +600,14 @@ td.done .left-n, td.done .date { opacity: .45; }
 .kpi.down b { color: var(--good); }
 .kpi.up b { color: var(--marker); }
 .dy { margin-top: 18px; font-variant-numeric: tabular-nums; }
-.dy > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.dy > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.dy.two > div { grid-template-columns: minmax(0, 1fr) 92px 92px; gap: 8px; }
 .dy span { font-size: 15px; font-weight: 600; }
-.dy span small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
-.dy > div > b { font: 700 22px/1.2 var(--body); white-space: nowrap; }
-.dy > div > b.ok { color: var(--good); }
+.dy small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.dy > div > div { text-align: end; }
+.dy > div > div > b { font: 700 20px/1.2 var(--body); white-space: nowrap; }
+.dy b.ok { color: var(--good); }
+.dy b.over { color: var(--marker); }
 .dy-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 .plot { position: relative; min-width: 0; }
 .plot svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -2067,7 +2086,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
     <div class="stats">
       <button class="stat goal-stat" id="sLastBox" type="button" aria-haspopup="dialog"><b id="sLast">–</b><span>משקל אחרון ›</span></button>
       <div class="stat" id="sDeltaBox"><b id="sDelta">–</b><span>חזרה למשקל יעד</span></div>
-      <button class="stat goal-stat" id="sGoalBox" type="button" aria-haspopup="dialog" aria-label="שינוי משקל היעד"><b id="sGoal">–</b><span>משקל יעד ✎</span></button>
+      <button class="stat goal-stat" id="sGoalBox" type="button" aria-haspopup="dialog" aria-label="שינוי משקל היעד"><b id="sGoal">–</b><span id="sGoalLbl">משקל יעד ✎</span></button>
       <div class="stat" id="sNeedBox"><b id="sNeed">–</b><span id="sNeedLbl">צריך לרדת בשבוע</span></div>
       <div class="stat" id="sWeekBox"><b id="sWeek">–</b><span id="sWeekLbl">שינוי מהשבוע שעבר</span></div>
       <div class="stat" id="sPaceBox"><b id="sPace">–</b><span id="sPaceLbl">קצב בשבוע</span></div>
@@ -2336,7 +2355,8 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
   <div class="pop-head" id="goalHead">המטרה שלי</div>
   <label>משקל יעד<input id="goalNum" inputmode="decimal" autocomplete="off" aria-label="משקל יעד בק״ג"></label>
   <label>תאריך יעד<input id="goalDate" type="date"></label>
-  <p>שינוי מחשב מחדש את הצ׳ק־אינים מהיום והלאה.</p>
+  <label>אופציה ב׳<input id="goalNumB" inputmode="decimal" autocomplete="off" placeholder="אין" aria-label="אופציה ב׳: משקל יעד חלופי לאותו תאריך, בק״ג"></label>
+  <p id="goalFrom"></p>
   <div class="pop-actions">
     <button id="goalSave" class="primary" type="button">שמירה</button>
     <button id="goalClose" type="button">סגירה</button>
@@ -2484,7 +2504,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   var FD_SEED = [];
   
   var DEFAULT_MEALS = ['ארוחת בוקר', 'ארוחת צהריים', 'ארוחת ערב', 'נשנושים'];
-  var state = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, goalD: '', plan: null, calReset2: 1, wRestore1: 1, wClear1: 1, wipe1: 1, wipe2: 1, wipe3: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '' };
+  var state = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, goalD: '', goalB: 0, plan: null, planB: null, calReset2: 1, wRestore1: 1, wClear1: 1, wipe1: 1, wipe2: 1, wipe3: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '' };
   var keys = [];
   var cells = {};
   var times = {};
@@ -2531,7 +2551,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       '<button class="wbadge" type="button" hidden aria-label="עריכת המשקל ב־' + key + '"><b></b><small>ק״ג</small></button>' +
       '<button class="cal" type="button" aria-label="חריגה או איזון בקלוריות ב־' + key + '"></button>' +
       '<svg class="x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M100 0 L0 100" vector-effect="non-scaling-stroke"/></svg>';
-    if (wd === 3 || t === END) td.insertAdjacentHTML('beforeend', '<span class="plan" role="img" hidden><b></b><small>ק״ג</small></span>');
+    if (wd === 3 || t === END) td.insertAdjacentHTML('beforeend', '<span class="plan" role="img" hidden><span class="pt"><b></b><small></small></span><span class="pt b"><small>ב׳</small><b></b></span></span>');
     cells[key] = { td: td, plan: td.querySelector('.plan'), btn: td.querySelector('button.day'), dateBtn: td.querySelector('button.date'), input: td.querySelector('input'), badge: td.querySelector('.wbadge'), cal: td.querySelector('button.cal') };
     if (LOCK_FUTURE && t > today + OPEN_AHEAD * DAY) {
       var cf = cells[key];
@@ -2690,26 +2710,33 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   }
 
   var planNew = false, planLive = false;
-  function planSig() { return fmt(GOAL) + '|' + isoOf(END); }
-  function linePt(w, goal, from, t) { return Math.round((w <= goal || t >= END ? goal : w - (w - goal) / ((END - from) / (7 * DAY)) * ((t - from) / (7 * DAY))) * 10) / 10; }
+  function planSig(goal) { return fmt(goal) + '|' + isoOf(END); }
+  function lineAt(w, goal, from, t) { return w <= goal || t >= END ? goal : t <= from ? w : w - (w - goal) / ((END - from) / (7 * DAY)) * ((t - from) / (7 * DAY)); }
+  function onLine(p, goal, t) { return lineAt(p.w, goal, Date.parse(p.at + 'T00:00:00Z'), t); }
   function planKeys() { return keys.filter(function (k) { return cells[k].plan; }); }
-  function setPlan() {
-    var old = state.plan, sig = planSig(), pts = series(), z = pts[pts.length - 1];
-    if (old && old.sig === sig || !z) return;
-    var p = { sig: sig, at: isoOf(today), w: z.w, a: {} };
+  function newPlan(old, goal, first) {
+    var sig = planSig(goal), pts = series(), z = pts[pts.length - 1];
+    if (old && old.sig === sig || !z) return old;
+    var s = !old && first ? pts[0] : { t: today, w: z.w }, p = { sig: sig, at: isoOf(s.t), w: s.w, a: {} };
     if (old) for (var o in old.a) if (keyTime(o) < today) p.a[o] = old.a[o];
-    planKeys().forEach(function (k) {
-      if (times[k] >= today) p.a[k] = linePt(z.w, GOAL, today, times[k]);
-      else if (!old) { var q = pts.filter(function (x) { return x.t < times[k]; }).pop(); if (q) p.a[k] = linePt(q.w, GOAL, q.t, times[k]); }
-    });
-    state.plan = p; planNew = true;
+    planKeys().forEach(function (k) { if (times[k] >= s.t) p.a[k] = Math.round(lineAt(s.w, goal, s.t, times[k]) * 10) / 10; });
+    planNew = true;
+    return p;
+  }
+  function setPlan() {
+    state.plan = newPlan(state.plan, GOAL, true);
+    state.planB = state.goalB ? newPlan(state.planB, state.goalB, false) : null;
   }
   function paintPlan() {
     setPlan();
-    var p = state.plan ? state.plan.a : {};
+    var p = state.plan ? state.plan.a : {}, q = state.planB ? state.planB.a : {};
     planKeys().forEach(function (k) {
-      var el = cells[k].plan; el.hidden = p[k] == null; if (p[k] == null) return;
-      el.firstChild.textContent = fmt(p[k]); el.setAttribute('aria-label', 'צ׳ק־אין ' + k + ': ' + fmt(p[k]) + ' ק״ג');
+      var el = cells[k].plan, a = p[k], b = q[k], A = el.firstChild, B = el.lastChild;
+      el.hidden = a == null && b == null; A.hidden = a == null; B.hidden = b == null; el.classList.toggle('two', a != null && b != null);
+      if (a != null) A.firstChild.textContent = fmt(a);
+      A.lastChild.textContent = b != null ? 'יעד' : 'ק״ג';
+      if (b != null) B.lastChild.textContent = fmt(b);
+      el.setAttribute('aria-label', 'צ׳ק־אין ' + k + ': ' + [a != null ? fmt(a) + ' ק״ג למטרה הרשמית' : '', b != null ? fmt(b) + ' ק״ג לאופציה ב׳' : ''].filter(Boolean).join(', '));
     });
     if (planNew && planLive) { planNew = false; persist(); }
   }
@@ -2722,6 +2749,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   function stats() {
     paintWeeks(); paintPlan();
     withKg(document.getElementById('sGoal'), fmt(GOAL));
+    document.getElementById('sGoalLbl').textContent = 'משקל יעד' + (state.goalB ? ' · ב׳ ' + fmt(state.goalB) : '') + ' ✎';
     var n = keys.filter(function (k) { return state.done[k]; }).length;
     var fromToday = today < START ? total : Math.max(0, Math.round((END - today) / DAY) + 1);
     document.getElementById('sLeft').textContent = Math.min(fromToday, total - n);
@@ -2789,7 +2817,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     return Date.UTC(mo >= 9 ? 2026 : 2027, mo, +p[0]);
   }
   function clean(s) {
-    var out = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, goalD: '', plan: null, calReset2: 1, fdSeed1: 1, wRestore1: 1, wClear1: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '', hen: '', henLast: '', henFav: {}, icon: 0, blur: 0 };
+    var out = { done: {}, weights: {}, notes: {}, cal: {}, eaten: {}, steps: {}, workout: {}, calGoal: 2000, goalW: 70, goalD: '', goalB: 0, plan: null, planB: null, calReset2: 1, fdSeed1: 1, wRestore1: 1, wClear1: 1, photoW: {}, food: {}, foods: [], meals: DEFAULT_MEALS.slice(), macro: { p: 0, c: 0, f: 0 }, water: {}, waterGoal: 8, photos: [], goal: null, palette: '', hen: '', henLast: '', henFav: {}, icon: 0, blur: 0 };
     if (s && typeof s === 'object') {
       for (var k in (s.done || {})) if (okKey(k)) out.done[k] = 1;
       for (var w in (s.weights || {})) if (okKey(w) && typeof s.weights[w] === 'number') out.weights[w] = s.weights[w];
@@ -2809,10 +2837,13 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       if (typeof s.calGoal === 'number' && s.calGoal >= 800 && s.calGoal <= 9000) out.calGoal = Math.round(s.calGoal);
       if (typeof s.goalW === 'number' && s.goalW >= 30 && s.goalW <= 250) out.goalW = Math.round(s.goalW * 10) / 10;
       if (typeof s.goalD === 'string' && dayOf(s.goalD)) out.goalD = s.goalD;
-      if (s.plan && typeof s.plan === 'object' && typeof s.plan.sig === 'string') {
-        out.plan = { sig: s.plan.sig.slice(0, 60), at: String(s.plan.at || '').slice(0, 10), w: +s.plan.w || 0, a: {} };
-        var pa = s.plan.a || {}; for (var pk in pa) if (/^\d{1,2}\.\d{1,2}$/.test(pk) && typeof pa[pk] === 'number' && pa[pk] >= 20 && pa[pk] <= 400) out.plan.a[pk] = pa[pk];
-      }
+      if (typeof s.goalB === 'number' && s.goalB >= 30 && s.goalB <= 250) out.goalB = Math.round(s.goalB * 10) / 10;
+      ['plan', 'planB'].forEach(function (x) {
+        var q = s[x], o = q && q.a;
+        if (!q || typeof q.sig !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(q.at) || !(q.w >= 20 && q.w <= 400) || !o || typeof o !== 'object') return;
+        out[x] = { sig: q.sig.slice(0, 60), at: q.at, w: +q.w, a: {} };
+        for (var k in o) if (/^\d{1,2}\.\d{1,2}$/.test(k) && typeof o[k] === 'number' && o[k] >= 20 && o[k] <= 400) out[x].a[k] = o[k];
+      });
       if (!s.calReset2) { out.cal = {}; out.eaten = {}; }
       var nOk = function (v, max) { return typeof v === 'number' && isFinite(v) && v >= 0 && v <= max; };
       var nut = function (e) { return { k: nOk(e.k, 20000) ? e.k : 0, p: nOk(e.p, 2000) ? e.p : 0, c: nOk(e.c, 2000) ? e.c : 0, f: nOk(e.f, 2000) ? e.f : 0 }; };
@@ -2866,7 +2897,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!ref) return;
     if (writing) { again = true; return; }
     writing = true;
-    ref.set({ goalW: state.goalW, goalD: state.goalD || '', plan: state.plan || null, wipe1: 1, wipe2: 1, wipe3: 1, wRestore1: 1, wClear1: 1, photoW: state.photoW, fdSeed1: 1, food: state.food, foods: state.foods, meals: state.meals, macro: state.macro, water: state.water, waterGoal: state.waterGoal, done: state.done, weights: state.weights, notes: state.notes, cal: state.cal, eaten: state.eaten, steps: state.steps, workout: state.workout, calGoal: state.calGoal, calReset2: 1, photos: state.photos, goal: state.goal, palette: state.palette, hen: state.hen || '', henLast: state.henLast || '', henFav: state.henFav || {}, icon: state.icon || 0, blur: state.blur ? 1 : 0 }).then(function () {
+    ref.set({ goalW: state.goalW, goalD: state.goalD || '', goalB: state.goalB || 0, plan: state.plan || null, planB: state.planB || null, wipe1: 1, wipe2: 1, wipe3: 1, wRestore1: 1, wClear1: 1, photoW: state.photoW, fdSeed1: 1, food: state.food, foods: state.foods, meals: state.meals, macro: state.macro, water: state.water, waterGoal: state.waterGoal, done: state.done, weights: state.weights, notes: state.notes, cal: state.cal, eaten: state.eaten, steps: state.steps, workout: state.workout, calGoal: state.calGoal, calReset2: 1, photos: state.photos, goal: state.goal, palette: state.palette, hen: state.hen || '', henLast: state.henLast || '', henFav: state.henFav || {}, icon: state.icon || 0, blur: state.blur ? 1 : 0 }).then(function () {
       note('נשמר');
     }).catch(function (e) {
       note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true);
@@ -2889,13 +2920,25 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var d = y ? Math.round((z.w - y.w) * 10) / 10 : 0;
     kpi(fmt(z.w), 'משקל בוקר נוכחי, ' + z.k, '', true);
     if (y) { kpi(fmt(y.w), 'משקל בוקר קודם, ' + y.k, '', true); kpi(signed(d), 'שינוי', d < 0 ? 'down' : d > 0 ? 'up' : '', true); }
-    var n = streakDays(); kpi(String(n), 'ימים ברצף');
-    var left = (END - today) / (7 * DAY), rem = Math.round((z.w - GOAL) * 10) / 10, p = state.plan ? state.plan.a : {};
-    var next = planKeys().filter(function (k) { return times[k] >= today && p[k] != null; })[0], list = el('div', 'dy');
-    function rowOf(label, sub, v, text) { var r = el('div', '', null, list), l = el('span', '', label, r), b = el('b', v == null ? 'ok' : '', null, r); el('small', '', sub, l); if (v == null) b.textContent = text; else withKg(b, v); }
-    rowOf('נותר למטרה', fmt(GOAL) + KG + ' עד ' + dkey(END), rem > 0 ? fmt(rem) : null, 'הגעת!');
-    rowOf('ירידה נדרשת בשבוע', left > 0 ? 'עוד ' + fmt(left) + ' שבועות' : 'היום יום היעד', rem > 0 && left > 0 ? (rem / left).toFixed(2).replace(/0$/, '') : null, rem > 0 ? '–' : 'הגעת!');
-    if (next) { var gap = Math.round((z.w - p[next]) * 10) / 10; rowOf('לצ׳ק־אין ' + (times[next] === today ? 'של היום' : 'הקרוב'), (new Date(times[next]).getUTCDay() === 3 ? 'רביעי ' : '') + next + ' · ' + fmt(p[next]) + KG, gap > 0 ? fmt(gap) : null, 'עמדת בו'); }
+    var left = (END - today) / (7 * DAY), G = [[GOAL, state.plan]]; if (state.goalB) G.push([state.goalB, state.planB]);
+    var next = planKeys().filter(function (k) { return times[k] >= today; })[0], list = el('div', 'dy' + (G.length > 1 ? ' two' : ''));
+    function rowOf(label, sub, f) {
+      var r = el('div', '', null, list), l = el('span', '', label, r); if (sub) el('small', '', sub, l);
+      G.forEach(function (g) { var v = f(g[0], g[1]), c = el('div', '', null, r), b = el('b', v[2] || '', null, c); if (v[1]) withKg(b, v[0]); else b.textContent = v[0]; if (v[3]) el('small', '', v[3], c); });
+    }
+    function r1(x) { return Math.round(x * 10) / 10; }
+    if (G.length > 1) { var hd = el('div', 'hd', null, list); el('span', '', 'עד ' + dkey(END), hd); ['רשמית', 'אופציה ב׳'].forEach(function (t, i) { var c = el('div', '', null, hd); withKg(el('b', '', null, c), fmt(G[i][0])); el('small', '', t, c); }); }
+    rowOf('נותר ליעד', G.length > 1 ? '' : fmt(GOAL) + KG + ' עד ' + dkey(END), function (g) { var x = r1(z.w - g); return x > 0 ? [fmt(x), 1] : ['הגעת!', 0, 'ok']; });
+    rowOf('ירידה נדרשת בשבוע', left > 0 ? 'מהיום, עוד ' + fmt(left) + ' שבועות' : 'היום יום היעד', function (g) { var x = r1(z.w - g); return x <= 0 ? ['הגעת!', 0, 'ok'] : left > 0 ? [(x / left).toFixed(2).replace(/0$/, ''), 1] : ['–']; });
+    if (next) rowOf('לצ׳ק־אין ' + (times[next] === today ? 'של היום' : 'הקרוב'), (new Date(times[next]).getUTCDay() === 3 ? 'רביעי ' : '') + next, function (g, p) {
+      if (!p || p.a[next] == null) return ['–'];
+      var x = r1(z.w - p.a[next]), s = 'עד ' + fmt(p.a[next]); return x > 0 ? [fmt(x), 1, '', s] : ['עמדת בו', 0, 'ok', s];
+    });
+    rowOf('מול הקו', 'לפי השקילה של ' + z.k, function (g, p) {
+      if (!p) return ['–'];
+      var on = r1(onLine(p, g, z.t)), x = r1(z.w - on), s = 'הקו: ' + fmt(on);
+      return x ? [fmt(Math.abs(x)), 1, x > 0 ? 'over' : 'ok', (x > 0 ? 'מעל הקו' : 'מתחת לקו') + ' (' + fmt(on) + ')'] : ['על הקו', 0, 'ok', s];
+    });
   }
   function openDaily() { if (!dailyEl.hidden) return; lastFocus = document.activeElement; dailyEl.hidden = false; drawDaily(); document.getElementById('dailyClose').focus({ preventScroll: true }); }
   function closeDaily() { dailyEl.hidden = true; if (lastFocus) lastFocus.focus({ preventScroll: true }); }
@@ -2986,7 +3029,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var pz = pts[pts.length - 1], pc = pace(), TE = Math.max(END, pz.t);
     var dataHi = Math.max.apply(null, pts.map(function (p) { return p.w; }));
     var projW = pc && pc.rate != null ? Math.max(GOAL - 2, Math.min(dataHi + 2, pz.w + pc.rate / 7 * (TE - pz.t) / DAY)) : null;
-    var allW = pts.map(function (p) { return p.w; }).concat([GOAL]); document.getElementById('plotEnd').textContent = dkey(END); if (projW != null) allW.push(projW);
+    var allW = pts.map(function (p) { return p.w; }).concat(state.goalB ? [GOAL, state.goalB] : [GOAL]); document.getElementById('plotEnd').textContent = dkey(END); if (projW != null) allW.push(projW);
     var lo = Math.min.apply(null, allW), hi = Math.max.apply(null, allW);
     var steps = [0.2, 0.5, 1, 2, 5, 10], step = steps[steps.length - 1];
     for (var i = 0; i < steps.length; i++) if ((hi - lo + 1) / steps[i] <= 6) { step = steps[i]; break; }
@@ -3011,7 +3054,8 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.w).toFixed(1); }).join(' ');
     svg += '<path class="area" d="' + line + ' L' + X(pts[pts.length - 1].t).toFixed(1) + ' ' + (m.t + ih) + ' L' + X(pts[0].t).toFixed(1) + ' ' + (m.t + ih) + ' Z"/>';
     svg += '<line class="goalln" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(GOAL).toFixed(1) + '" y2="' + Y(GOAL).toFixed(1) + '"/>';
-    svg += '<text class="goaltx" x="' + (W - m.r) + '" y="' + (Y(GOAL) + 16).toFixed(1) + '" text-anchor="end">יעד ' + fmt(GOAL) + '</text>';
+    svg += '<text class="goaltx" x="' + (W - m.r) + '" y="' + (Y(GOAL) + (state.goalB && state.goalB < GOAL ? -6 : 16)).toFixed(1) + '" text-anchor="end">יעד ' + fmt(GOAL) + '</text>';
+    if (state.goalB) svg += '<g opacity=".65"><line class="goalln" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(state.goalB).toFixed(1) + '" y2="' + Y(state.goalB).toFixed(1) + '"/><text class="goaltx" x="' + (W - m.r) + '" y="' + (Y(state.goalB) + (state.goalB < GOAL ? 16 : -6)).toFixed(1) + '" text-anchor="end">אופציה ב׳ ' + fmt(state.goalB) + '</text></g>';
     if (projW != null) svg += '<line class="proj" x1="' + X(pz.t).toFixed(1) + '" y1="' + Y(pz.w).toFixed(1) + '" x2="' + X(TE).toFixed(1) + '" y2="' + Y(projW).toFixed(1) + '"/>';
     svg += '<path class="series" d="' + line + '"/>';
     pts.forEach(function (p, i) { svg += '<circle class="pt" cx="' + X(p.t).toFixed(1) + '" cy="' + Y(p.w).toFixed(1) + '" r="' + (i === pts.length - 1 ? 5 : 4) + '"/>'; });
@@ -3593,30 +3637,32 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   function setSign(sg) { calSign = sg; Array.prototype.forEach.call(calKinds, function (b) { b.setAttribute('aria-checked', +b.dataset.k === sg ? 'true' : 'false'); }); }
   Array.prototype.forEach.call(calKinds, function (b) { b.addEventListener('click', function () { setSign(+b.dataset.k); calNum.focus(); }); });
   (function () {
-    var gp = document.getElementById('goalPop'), gn = document.getElementById('goalNum'), gd = document.getElementById('goalDate'), gb = document.getElementById('sGoalBox');
+    var gp = document.getElementById('goalPop'), gn = document.getElementById('goalNum'), gd = document.getElementById('goalDate'), g2 = document.getElementById('goalNumB'), gb = document.getElementById('sGoalBox');
     function closeGoal() { gp.hidden = true; }
     gb.addEventListener('click', function (e) {
       e.stopPropagation();
       gn.value = fmt(GOAL); gd.value = isoOf(END); gd.min = isoOf(today + DAY); gd.max = isoOf(END_MAX);
-      gn.classList.remove('bad'); gd.classList.remove('bad'); gp.hidden = false;
+      g2.value = state.goalB ? fmt(state.goalB) : ''; [gn, gd, g2].forEach(function (x) { x.classList.remove('bad'); });
+      document.getElementById('goalFrom').textContent = (state.plan ? 'הקו התחיל מ־' + fmt(state.plan.w) + ' ב־' + dkey(Date.parse(state.plan.at + 'T00:00:00Z')) + '. ' : '') + 'שינוי יעד או תאריך מתחיל קו חדש מהיום.';
+      gp.hidden = false;
       var r = gb.getBoundingClientRect(), w = gp.offsetWidth;
       var x = Math.max(window.scrollX + 16, Math.min(r.left + r.width / 2 - w / 2 + window.scrollX, window.scrollX + document.documentElement.clientWidth - w - 16));
       gp.style.left = x + 'px'; gp.style.top = (r.bottom + 6 + window.scrollY) + 'px';
       gn.focus(); gn.select();
     });
+    function kgOf(el) { var v = parseFloat(String(el.value).replace(',', '.').replace(/[^0-9.]/g, '')); return isFinite(v) && v >= 30 && v <= 250 ? Math.round(v * 10) / 10 : null; }
     function saveGoal() {
-      var v = parseFloat(String(gn.value).replace(',', '.').replace(/[^0-9.]/g, '')), d = dayOf(gd.value), same = gd.value === isoOf(END), ok = isFinite(v) && v >= 30 && v <= 250;
-      gn.classList.toggle('bad', !ok); gd.classList.toggle('bad', !same && !(d > today));
+      var v = kgOf(gn), b = g2.value.trim() === '' ? 0 : kgOf(g2), d = dayOf(gd.value), same = gd.value === isoOf(END);
+      gn.classList.toggle('bad', v == null); g2.classList.toggle('bad', b == null); gd.classList.toggle('bad', !same && !(d > today));
       if (gp.querySelector('.bad')) return;
-      v = Math.round(v * 10) / 10;
       closeGoal();
-      if (v === state.goalW && same) return;
-      state.goalW = v; GOAL = v; if (!same) state.goalD = gd.value;
+      if (v === state.goalW && b === (state.goalB || 0) && same) return;
+      state.goalW = v; GOAL = v; state.goalB = b; if (!same) state.goalD = gd.value;
       paint(); persist();
     }
     document.getElementById('goalSave').addEventListener('click', saveGoal);
     document.getElementById('goalClose').addEventListener('click', closeGoal);
-    [gn, gd].forEach(function (x) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } else if (e.key === 'Escape') closeGoal(); }); });
+    [gn, gd, g2].forEach(function (x) { x.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveGoal(); } else if (e.key === 'Escape') closeGoal(); }); });
     document.addEventListener('mousedown', function (e) { if (!gp.hidden && !gp.contains(e.target) && e.target !== gb && !gb.contains(e.target)) closeGoal(); });
   })();
   function openCal(key) {
