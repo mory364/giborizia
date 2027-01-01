@@ -1916,6 +1916,17 @@ html:not(#_) #photos #phNew[hidden]{display:none}
 #photos .ph-add{justify-content:center;gap:10px}#photos .ph-status:empty{display:none}#photos .ph-status{font-size:13px;text-align:center}
 #photos .thumbs:empty{display:none}
 #photos #phNew{order:-1}
+/* הגדל: the whole screen is split in two, the earlier picture on the left half and the later one on the right */
+#phSplit{position:fixed;inset:0;z-index:95;background:#000;color:#fff;overscroll-behavior:contain}#phSplit[hidden]{display:none}
+#phSplit .ps-row{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px}
+#phSplit .ps-half{position:relative;overflow:hidden;min-width:0;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#phSplit .ps-half img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center;pointer-events:none}
+#phSplit .ps-half .missing{position:absolute;inset:0;display:grid;place-items:center;color:#fff}
+#phSplit .ps-tag{position:absolute;left:0;right:0;bottom:0;padding:44px 8px max(16px,env(safe-area-inset-bottom,0px));display:grid;justify-items:center;gap:2px;pointer-events:none;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.6));font:600 15px/1.25 var(--body);font-variant-numeric:tabular-nums}
+#phSplit .ps-tag b{font-size:22px;font-weight:700}
+#phSplit .ps-bar{position:absolute;top:max(12px,calc(env(safe-area-inset-top,0px) + 6px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;justify-content:space-between;pointer-events:none}
+html:not(#_) #phSplit .ps-bar button{pointer-events:auto;min-height:44px;padding:8px 18px;border:none;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font:600 15px var(--body);cursor:pointer;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+#phSplit .ps-bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* on a phone the two pictures stand side by side from edge to edge, whole */
 @media (max-width:600px) and (orientation:portrait){
   html:not(#_):not(#_) #photos{padding:max(6px,env(safe-area-inset-top,0px)) 0 max(6px,env(safe-area-inset-bottom,0px))}
@@ -2266,7 +2277,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 
 <div id="photos" class="overlay" hidden>
   <div class="dialog" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="photosTitle">
-    <div class="dialog-head"><h2 id="photosTitle">תמונות</h2><button id="phNew" type="button" aria-label="הוספת תמונה" hidden>+</button><button id="photosClose" type="button">סגירה</button></div>
+    <div class="dialog-head"><h2 id="photosTitle">תמונות</h2><button id="phNew" type="button" aria-label="הוספת תמונה" hidden>+</button><button id="phBig" type="button" hidden>הגדל</button><button id="photosClose" type="button">סגירה</button></div>
     <input id="goalFile" type="file" accept="image/*" hidden>
     <div class="ph-add" id="phAdd" hidden>
       <select id="phDay" aria-label="תאריך התמונה"></select>
@@ -2279,6 +2290,11 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
     <div class="thumbs" id="phThumbs"></div>
     <div class="goal-box" id="phGoal" hidden></div>
   </div>
+</div>
+
+<div id="phSplit" dir="ltr" role="dialog" aria-modal="true" aria-label="שתי התמונות על כל המסך" hidden>
+  <div class="ps-row" id="psRow"></div>
+  <div class="ps-bar" dir="rtl"><button id="psFit" type="button">תמונה שלמה</button><button id="psClose" type="button">סגירה</button></div>
 </div>
 
 <div id="tasksApp" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="t-pageTitle" hidden>
@@ -3348,7 +3364,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   function renderPhotos() {
     var list = sortedPhotos(), cmp = document.getElementById('phCompare'), th = document.getElementById('phThumbs');
     cmp.innerHTML = ''; th.innerHTML = '';
-    renderGoalBox();
+    renderGoalBox(); document.getElementById('phBig').hidden = true;
     if (!list.length) { cmp.style.display = 'none'; th.innerHTML = '<div class="missing">עוד אין תמונות</div>'; return; }
     var gl = goalIds();
     var groups = [], byKey = {};
@@ -3363,7 +3379,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!findOpt(pick.before)) pick.before = opts[0].items[0].id;
     if (!findOpt(pick.after)) { var lg = groups[groups.length - 1]; pick.after = groups.length > 1 ? lg[lg.length - 1].id : opts[opts.length - 1].items[opts[opts.length - 1].items.length - 1].id; }
     var showCmp = opts.length > 1 || list.length > 1;
-    cmp.style.display = showCmp ? '' : 'none';
+    cmp.style.display = showCmp ? '' : 'none'; document.getElementById('phBig').hidden = !showCmp;
     var shownSides = [], deltaEl = document.getElementById('phDelta'); deltaEl.hidden = true;
     if (showCmp) [['לפני', 'before'], ['אחרי', 'after']].forEach(function (side) {
       var hit = findOpt(pick[side[1]]), o = hit[0], items = o.items, n = items.length, cur = hit[1];
@@ -3602,6 +3618,69 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     document.getElementById('phAdd').hidden = true; document.getElementById('phNew').hidden = !assets;
     renderPhotos(); document.getElementById('photosClose').focus();
   }
+  // הגדל: the two pictures on show, half a screen each; drag moves one, pinch or ctrl+wheel resizes it, a double tap switches between filling the half and the whole picture
+  var splitEl = document.getElementById('phSplit'), halves = [], splitWhole = false;
+  function splitHalf(id) {
+    var ph = state.photos.filter(function (q) { return q.id === id; })[0], h = document.createElement('div'); h.className = 'ps-half';
+    var im = img(id, ph ? 'תמונה מ־' + ph.key : 'תמונת המטרה'); im.loading = 'eager'; im.draggable = false; h.appendChild(im);
+    var tag = document.createElement('div'); tag.className = 'ps-tag';
+    if (ph && wtext(ph.key)) { var b = document.createElement('b'); b.dir = 'rtl'; b.textContent = wtext(ph.key); tag.appendChild(b); }
+    var d = document.createElement('span'); d.textContent = ph ? ph.key : 'המטרה'; tag.appendChild(d); h.appendChild(tag);
+    var s = 1, x = 0, y = 0, ptrs = {}, lastTap = 0, moved = 0;
+    function k(whole) { return Math[whole ? 'min' : 'max'](h.clientWidth / im.naturalWidth, h.clientHeight / im.naturalHeight); }
+    function paint() {
+      if (!im.naturalWidth) return;
+      s = Math.max(k(true), Math.min(k(false) * 6, s));
+      var mx = Math.max(0, (im.naturalWidth * s - h.clientWidth) / 2), my = Math.max(0, (im.naturalHeight * s - h.clientHeight) / 2);
+      x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+      im.style.width = im.naturalWidth * s + 'px'; im.style.height = im.naturalHeight * s + 'px';
+      im.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px)';
+    }
+    function fit(whole) { if (!im.naturalWidth) return; s = k(whole); x = y = 0; paint(); }
+    function zoom(ns, cx, cy) {
+      ns = Math.max(k(true), Math.min(k(false) * 6, ns));
+      var r = h.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2, q = ns / s;
+      x = px - (px - x) * q; y = py - (py - y) * q; s = ns; paint();
+    }
+    function pts() { return Object.keys(ptrs).map(function (i) { return ptrs[i]; }); }
+    im.addEventListener('load', function () { fit(splitWhole); });
+    h.addEventListener('pointerdown', function (e) { if (!pts().length) moved = 0; else moved = 99; ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; try { h.setPointerCapture(e.pointerId); } catch (er) {} });
+    h.addEventListener('pointermove', function (e) {
+      var p = ptrs[e.pointerId]; if (!p || !im.naturalWidth) return;
+      var a = pts(), d0 = a.length === 2 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0, dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+      x += dx / a.length; y += dy / a.length;
+      if (d0) zoom(s * Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) / d0, (a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2); else paint();
+    });
+    function up(e) {
+      if (!ptrs[e.pointerId]) return; delete ptrs[e.pointerId];
+      if (pts().length || e.type !== 'pointerup' || moved > 8 || !im.naturalWidth) return;
+      if (Date.now() - lastTap < 320) { lastTap = 0; fit(s > k(true) * 1.01); } else lastTap = Date.now();
+    }
+    h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    h.addEventListener('wheel', function (e) { e.preventDefault(); if (!im.naturalWidth) return; if (e.ctrlKey || e.metaKey) zoom(s * Math.exp(-e.deltaY * .01), e.clientX, e.clientY); else { x -= e.deltaX; y -= e.deltaY; paint(); } }, { passive: false });
+    return { el: h, fit: fit };
+  }
+  function fitSplit() { document.getElementById('psFit').textContent = splitWhole ? 'מילוי המסך' : 'תמונה שלמה'; halves.forEach(function (h) { h.fit(splitWhole); }); }
+  function openSplit() {
+    var row = document.getElementById('psRow'); row.textContent = ''; splitWhole = false;
+    halves = [pick.before, pick.after].map(splitHalf); halves.forEach(function (h) { row.appendChild(h.el); });
+    splitEl.hidden = false; fitSplit(); document.getElementById('psClose').focus();
+    // where the browser allows it, its own bars go too
+    if (splitEl.requestFullscreen) { try { var q = splitEl.requestFullscreen(); if (q && q.catch) q.catch(function () {}); } catch (er) {} }
+  }
+  function closeSplit() {
+    if (splitEl.hidden) return;
+    splitEl.hidden = true; halves = []; document.getElementById('psRow').textContent = '';
+    if (document.fullscreenElement === splitEl) document.exitFullscreen().catch(function () {});
+    document.getElementById('phBig').focus();
+  }
+  document.getElementById('phBig').addEventListener('click', openSplit);
+  document.getElementById('psClose').addEventListener('click', closeSplit);
+  document.getElementById('psFit').addEventListener('click', function () { splitWhole = !splitWhole; fitSplit(); });
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) closeSplit(); });
+  window.addEventListener('resize', function () { if (!splitEl.hidden) fitSplit(); });
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !splitEl.hidden) { e.stopPropagation(); closeSplit(); } }, true);
   function closePhotos() { photosEl.hidden = true; if (lastFocus) lastFocus.focus(); }
   document.getElementById('photosBtn').addEventListener('click', openPhotos);
   document.getElementById('photosClose').addEventListener('click', closePhotos);
