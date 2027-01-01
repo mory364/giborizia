@@ -5989,7 +5989,7 @@ const sum=a=>a.reduce((t,x)=>({k:t.k+x.k,p:t.p+x.p,c:t.c+x.c,f:t.f+x.f}),{k:0,p:
 /* ---- a food holds its values for `per` of unit `u`; s is one more unit, [name, grams] ---- */
 const units=f=>{const a=[{u:f.u||'גרם',q:1/(f.per||100)}];if(f.s)a.unshift({u:f.s[0],q:f.s[1]/(f.per||100)});if((f.per||100)===100)a.push({u:'100 '+(f.u||'גרם'),q:1});return a};
 const calc=(f,un,q)=>{const m=q*un.q;return{k:f.k*m,p:f.p*m,c:f.c*m,f:f.f*m}};
-const first=f=>f.last&&units(f)[f.last[1]||0]?[f.last[0],f.last[1]||0]:f.s||(f.per||100)===1?[1,0]:[100,0];
+const first=f=>f.last&&units(f)[f.last[1]||0]?[f.last[0],f.last[1]||0]:(f.per||100)===1?[1,0]:[100,f.s?1:0];
 const entry=(f,mi,q,ui,id)=>{const u=units(f)[ui],v=calc(f,u,q),{last,_n,_b,x,il,...ref}=f;return{id:id||uid(),m:mi,n:f.n,a:many(q,u.u),q,ui,ref,k:v.k,p:v.p,c:v.c,f:v.f}};
 /* a saved meal is its foods: it is logged as separate foods, each with its own amount */
 const made=f=>f.rec?lib.recipes.find(x=>x.id===f.id):null;
