@@ -2119,6 +2119,7 @@ html:not(#_) #gymApp #g-pastbtn{white-space:nowrap;flex:none!important;width:aut
 #gymApp .g-resrow small{overflow-wrap:anywhere}
 #gymApp .g-prow{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:10px;align-items:stretch}
 #gymApp .g-prow .g-ask{grid-column:1/-1}
+html:not(#_):not(#_) #gymApp .g-foot:has(>.m-note:empty){display:none}
 #gymApp .g-tools .g-ask{flex:1 0 100%;box-sizing:border-box}
 html #gymApp #g-past .m-row{background:var(--ios-glass);box-shadow:var(--ios-shadow);grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}
 html #gymApp #g-past .m-row span{min-width:0;overflow-wrap:anywhere}
@@ -2428,7 +2429,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
   <div class="g-list" id="g-list"></div>
   <div class="g-fin" id="g-fin"></div>
   <button class="g-btn big" id="g-addex" type="button">+ הוספת תרגיל</button>
-  <div class="g-foot"><span class="m-note" id="g-note" role="status"></span><button class="g-btn danger" id="g-delday" type="button">מחיקת יום האימון</button></div>
+  <div class="g-foot"><span class="m-note" id="g-note" role="status"></span></div>
  </div>
  <div class="m-wrap" id="g-past" hidden></div>
  <div class="m-wrap" id="g-res" hidden></div>
@@ -4451,7 +4452,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     else if (t.matches('#j-prev, #j-next, #j-corner, #j-today')) k = 'page';
     else if (t.matches('#titleBtn, #logoBtn, .page-logo, #artBtn, #photosBtn, #stepsBtn, [data-open-tasks], [data-open-sched], [data-open-journal], [data-open-months], [data-open-gym], [data-open-food], #j-browse, button.date, button.cal, .wbadge')) k = 'open';
     else if (t.matches('#chartClose, #photosClose, #stepsClose, #t-close, #s-close, #m-close, #g-close, #j-close, #j-ix-close, #popClose, #calClose, .gb')) k = 'close';
-    else if (t.matches('.del, .cmp-del, #popDel, #calDel, .fdel, #g-delday, .g-cut')) k = 'del';
+    else if (t.matches('.del, .cmp-del, #popDel, #calDel, .fdel, .g-cut')) k = 'del';
     else if (t.matches('#splashGo')) k = 'enter';
     else if (t.matches('#popSave, #calSave, form button[type=submit], .primary')) k = 'save';
     if (t.matches('.g-tick, .g-save')) return; // plays its own
@@ -5895,14 +5896,13 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (recId && !recordNow(recId)) hush();
     if (d) d.ex.forEach((x, n) => list.appendChild(card(x, n, d.ex.length)));
     if (!d || !d.ex.length) list.appendChild(el('div', 'sheet g-empty', d ? 'אין עדיין תרגילים ביום הזה' : 'אין עדיין ימי אימון'));
-    $('g-addex').hidden = !d; $('g-delday').hidden = !d || lock;
+    $('g-addex').hidden = !d;
     app.querySelectorAll('textarea').forEach(grow); app.scrollTop = top; paintBar();
   }
   $('g-addex').addEventListener('click', () => {
     const id = uid(), day = cur; change(s => { const d = dayOf(s, day); if (d) d.ex.push({ id, name: 'תרגיל חדש', reps: '', note: '', m: '', mach: [], sets: [0, 1, 2].map(() => ({ w: null, r: null, d: '', e: '' })) }); });
     openTools = id; render(); const t = $('g-n-' + id); if (t) { t.focus(); t.select(); t.scrollIntoView({ block: 'center' }); }
   });
-  $('g-delday').addEventListener('click', () => { const id = cur; removing('יום האימון נמחק', s => { s.days = s.days.filter(d => d.id !== id); }); });
 
   function open() {
     try { cur = cur || localStorage.getItem(LOCAL + '-day'); } catch (e) {}
