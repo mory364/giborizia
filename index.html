@@ -2008,11 +2008,6 @@ html:not(#_) :is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp){padding-top
 #gymApp .g-fold svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}#gymApp .g-fold[aria-expanded="false"] svg{transform:rotate(180deg)}
 #gymApp .folded>:not(.g-top),#gymApp .folded :is(.g-meta,.g-side),#gymApp .g-list.sorting .g-fold{display:none!important}
 html:not(#_) #gymApp .folded>.g-top{min-height:0;border-bottom:none;cursor:pointer;align-items:center}#gymApp .folded .g-name{pointer-events:none}#gymApp .folded .g-first{grid-auto-flow:column;align-items:center}
-/* pages push each other sideways, in from the left, the way a phone does it for right-to-left */
-html:not(#_) :is(#tasksApp .t-wrap,#schedApp .s-wrap,#journalApp .j-wrap,#monthsApp .m-wrap,#gymApp .m-wrap,#tasksApp #t-main){animation:none!important}
-html:not(#_):not(#_) .pg-move{visibility:visible!important;opacity:1!important;transition:none!important;pointer-events:none;will-change:transform}
-html:not(#_):not(#_) .pg-move[hidden]{display:block!important}html:not(#_):not(#_) #splash.pg-move[hidden]{display:grid!important}
-html.pg-seen:not(#_):not(#_) #splash .inner>:not(.hen-fig){animation:none!important;opacity:1}html:not(#_):not(#_) .pg-still{transition:none!important}html.pg-on,html.pg-on body{overflow-x:clip!important}
 /* browser only: sync, full screen and install stay on the opening screen */
 #splash .dev-row{flex-wrap:wrap;margin-top:18px}#splash .dev-row .icon-btn{font-size:14px}
 /* tasks: room between the boxes, the thick edges no longer touch */
@@ -2184,7 +2179,7 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 #monthsApp .m-mirror .stat.left{justify-items:center}
 @media (max-width:480px){#monthsApp .m-mirror :is(.side-row,.stats){justify-content:flex-start;gap:12px 20px}#monthsApp .m-mirror .stat b{font-size:30px}#monthsApp .m-mirror .stat .unit{font-size:.5em}#monthsApp .m-mirror{gap:22px}}
 :root{--glass:72%}
-@media (pointer:coarse){:root{--glass:88%}*,*::before,*::after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}#splash .rule{width:120px}.hen-fig img{opacity:1}}
+@media (pointer:coarse){:root{--glass:88%}/* a phone keeps the movement between screens; the rest stays still */*:not(:is(#tasksApp,.t-wrap,#t-main,#t-pianoSheet,#schedApp,.s-wrap,#journalApp,.j-wrap,.j-index,.j-ix-card,#monthsApp,#gymApp,.m-wrap,.overlay,.dialog,#pop,#calPop,.wrap>header,.wrap>.sheet,.wrap>.foot,#splash .inner>*,#splash .rule,.swatches)),*::before,*::after{animation:none!important}*:not(#splash),*::before,*::after{transition:none!important}*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.hen-fig img{opacity:1}}
 .fs-i:not([hidden]){display:inline-flex;align-items:center;justify-content:center;padding-inline:12px!important}.back.fs-i{margin-inline:auto 10px}.hright .back.fs-i,.j-btn~.back.fs-i{margin-inline:0}@media (pointer:fine){html[data-hen] body,#tasksApp{background-attachment:scroll!important}#henArt{will-change:transform;contain:strict}:is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp,.dialog,.s-sheet){will-change:scroll-position}#splash.out .hen-fig img,#splash[hidden] .hen-fig img{animation:none!important}}
 </style>
 </head>
@@ -4880,7 +4875,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   }
   function flushAll() { Object.keys(timers).forEach(save); }
 
-  const calm = () => window.gibTouch() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function still() {
     const c = page.cloneNode(true);
     c.removeAttribute('id'); c.removeAttribute('aria-live'); c.setAttribute('aria-hidden', 'true');
@@ -5821,27 +5816,6 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     }, () => { clearTimeout(slow); localOnly(); });
     follow(docRef.collection('log'));
   }).catch(localOnly);
-})();
-</script>
-<script>
-(() => {
-  const $ = i => document.getElementById(i), splash = $('splash'), wrap = document.querySelector('.wrap'), apps = ['tasksApp', 'schedApp', 'journalApp', 'monthsApp', 'gymApp'].map($), subs = ['g-main', 'g-past', 'g-res'].map($);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), E = { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' };
-  const top = () => apps.find(a => !a.hidden) || (!splash.hidden && !splash.classList.contains('out') ? splash : wrap), depth = e => e === splash ? 0 : e === wrap ? 1 : 2, sub = () => subs.find(x => !x.hidden) || subs[0];
-  let was = top(), in0 = sub(), end = null;
-  function push(from, to) {
-    if (end) end(); if (calm.matches || !to.animate) return;
-    const d = depth(to) >= depth(from) ? 1 : -1, root = document.documentElement, both = [from, to]; root.classList.add('pg-on', 'pg-seen'); both.forEach(e => e.classList.add('pg-move'));
-    const a = to.animate([{ transform: 'translateX(' + -100 * d + '%)' }, { transform: 'none' }], E), b = from.animate([{ transform: 'none' }, { transform: 'translateX(' + 100 * d + '%)' }], E);
-    const done = end = () => { if (end !== done) return; end = null; a.cancel(); b.cancel(); both.forEach(e => { e.classList.add('pg-still'); e.classList.remove('pg-move'); }); root.classList.remove('pg-on'); requestAnimationFrame(() => requestAnimationFrame(() => both.forEach(e => e.classList.remove('pg-still')))); }; a.onfinish = done; setTimeout(done, 700);
-  }
-  const look = () => {
-    const now = top(), s = sub(), from = was, old = in0; was = now; in0 = s;
-    if (now !== from) push(from, now);
-    // pages inside the workouts: only the one that comes in moves
-    else if (now === apps[4] && s !== old && !calm.matches && s.animate) s.animate([{ transform: 'translateX(' + (subs.indexOf(s) > subs.indexOf(old) ? -100 : 100) + '%)' }, { transform: 'none' }], E);
-  };
-  const eye = new MutationObserver(look); [splash, ...apps, ...subs].forEach(e => eye.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] }));
 })();
 </script>
 <!--food--><script>
