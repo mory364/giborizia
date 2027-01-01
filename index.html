@@ -2224,6 +2224,9 @@ html[data-hen][data-hen] :is(#henPick,#iconPick) .dialog{background:#F6F1E4}
 
 <div id="henArt" aria-hidden="true" hidden><img alt=""></div>
 
+<style>html[data-seen] #splash .inner>*,html[data-seen] #splash .mini *,html[data-seen] #splash .swatches{animation:none!important}html[data-seen] #splash .rule{width:120px}</style>
+<script>/* the opening screen moves only when the app starts from closed; this note lives until the app is swiped away, also when the phone reloads the page by itself */
+try{if(sessionStorage.getItem('gib-open'))document.documentElement.setAttribute('data-seen','');sessionStorage.setItem('gib-open','1')}catch(e){}</script>
 <div id="splash" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
   <div class="inner">
     <div id="bkFirst" hidden><b>הנתונים שלך עוד לא כאן</b><button id="bkFirstFile" type="button">טעינה מקובץ</button><button id="bkFirstSync" type="button">חיבור לסנכרון</button></div><h2 id="splashTitle">ברוך שובך הגיבור</h2>
@@ -2863,6 +2866,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       document.getElementById('splashQuote').textContent = '״' + QUOTES[i] + '״';
     }
     function show() {
+      document.documentElement.setAttribute('data-seen', '');
       daysText(); quote(); drawMini();
       goalTurn++; paintGoal();
       var inner = sp.querySelector('.inner'), fresh = inner.cloneNode(true);
