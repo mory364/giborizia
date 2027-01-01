@@ -1994,7 +1994,7 @@ html[data-hen]:not([data-hen^="c-"]):not(#_) #gymApp :is(#g-past,#g-res) .pg-t h
 html:not(#_) :is(#tasksApp .t-head,#schedApp .s-head,#journalApp .j-head,#monthsApp .m-head,#gymApp .m-head){row-gap:18px}
 html:not(#_) #gymApp .g-headbtns{margin-top:6px}
 @media (max-width:480px){html body .pg-t{gap:17px}html body .gb{width:44px;height:44px}}
-.hen-w i.dn{transform:rotate(1deg)}
+
 @media (max-width:480px){html:not(#_) #tasksApp .week .wd b{font-size:11.5px;letter-spacing:-.02em}}
 /* a number typed while the clock runs stays bold with a ring; with no clock running nothing stands out */
 html:not(#_):not(#_) #gymApp .g-box.now input{border:1.5px solid var(--today);box-shadow:0 0 0 1.5px var(--today);color:var(--ink);font-weight:800;background:color-mix(in srgb,var(--ink) 8%,transparent)}
@@ -2008,14 +2008,17 @@ html:not(#_) :is(#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp){padding-top
 #gymApp .g-fold svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s}#gymApp .g-fold[aria-expanded="false"] svg{transform:rotate(180deg)}
 #gymApp .folded>:not(.g-top),#gymApp .folded :is(.g-meta,.g-side),#gymApp .g-list.sorting .g-fold{display:none!important}
 html:not(#_) #gymApp .folded>.g-top{min-height:0;border-bottom:none;cursor:pointer;align-items:center}#gymApp .folded .g-name{pointer-events:none}#gymApp .folded .g-first{grid-auto-flow:column;align-items:center}
+/* pages push each other sideways, in from the left, the way a phone does it for right-to-left */
+html:not(#_) :is(#tasksApp .t-wrap,#schedApp .s-wrap,#journalApp .j-wrap,#monthsApp .m-wrap,#gymApp .m-wrap,#tasksApp #t-main){animation:none!important}
+html:not(#_):not(#_) .pg-move{visibility:visible!important;opacity:1!important;transition:none!important;pointer-events:none;will-change:transform}
+html:not(#_):not(#_) .pg-move[hidden]{display:block!important}html:not(#_):not(#_) #splash.pg-move[hidden]{display:grid!important}
+html.pg-seen:not(#_):not(#_) #splash .inner>:not(.hen-fig){animation:none!important;opacity:1}html:not(#_):not(#_) .pg-still{transition:none!important}html.pg-on,html.pg-on body{overflow-x:clip!important}
 /* browser only: sync, full screen and install stay on the opening screen */
 #splash .dev-row{flex-wrap:wrap;margin-top:18px}#splash .dev-row .icon-btn{font-size:14px}
 /* tasks: room between the boxes, the thick edges no longer touch */
 html:not(#_) #tasksApp :is(.t-wrap,#t-main){gap:34px}html:not(#_) #tasksApp .nav{gap:16px}html:not(#_) #tasksApp .views{gap:20px 24px}html:not(#_) #tasksApp .week{gap:13px}
 html[data-hen]:not([data-hen-blur]):not([data-hen^="c-"]):not(#_) #tasksApp .week .wd{box-shadow:0 0 0 1.5px var(--hink),0 0 0 3.5px var(--hpaper),2px 4px 0 3px var(--hd)}
-/* the diary's title is plain text */
-html[data-hen]:not([data-hen^="c-"]):not(#_) #journalApp #j-title{font:800 34px/1.1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-text-stroke:0;paint-order:normal;text-shadow:none;transform:none;color:var(--ink)}
-html[data-hen][data-hen-dark]:not([data-hen^="c-"]):not(#_) #journalApp #j-title{color:#fff;text-shadow:0 1px 10px rgba(20,8,14,.55),0 1px 2px rgba(20,8,14,.5)}
+/* the diary's title wears the same letters as the others */
 html #journalApp#journalApp .j-head{row-gap:24px}
 html:not([data-hen]) :is(.lbl,.m-nav b).fit{white-space:nowrap;padding-inline:0;text-align:center}
 html .pg-t :is(#logoTasks,#logoSched,#logoJournal,#logoGym,#logoMonths){flex:none;font-size:clamp(40px,9vw,54px);line-height:1;width:1.12em;height:1.12em;min-height:0;padding:0;border-radius:.27em}
@@ -2059,7 +2062,7 @@ html[data-hen="c-pink"][data-hen] .wbadge small{color:#24050f}
 /* every title of 2.0 alike: one face, one colour, straight; the small labels beside them are straight too */
 html[data-hen] #tasksApp .t-head h2.t-title{transform:none}
 html[data-hen] .hen-w i:nth-child(n){transform:none;color:inherit}
-html[data-hen] .hen-w i.dn:nth-child(n){transform:scaleY(1.3)}
+
 html[data-hen] :is(.range,#schedApp .s-sub,#tasksApp .nav .lbl,#journalApp .j-mid:not(:empty),:is(#monthsApp,#gymApp) .m-nav b,#gymApp .g-hist>h3){transform:none}
 /* a broken record, told when the exercise is finished */
 #gymApp{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 68px)}
@@ -2597,7 +2600,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     var st = document.documentElement.style; st.setProperty('--hfig', 'url("' + figUrl(4) + '")');
   }
   function henLetters(on) {
-    ['titleBtn', 's-title', 'g-title', 'm-title'].forEach(function (id) {
+    ['titleBtn', 's-title', 'j-title', 'g-title', 'm-title'].forEach(function (id) {
       var el = document.getElementById(id); if (!el) return;
       var w = el.querySelector('.hen-w');
       if (!on) { if (w) { w.replaceWith(document.createTextNode(w.dataset.t)); if (id !== 'titleBtn') el.removeAttribute('aria-label'); } return; }
@@ -5818,6 +5821,27 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     }, () => { clearTimeout(slow); localOnly(); });
     follow(docRef.collection('log'));
   }).catch(localOnly);
+})();
+</script>
+<script>
+(() => {
+  const $ = i => document.getElementById(i), splash = $('splash'), wrap = document.querySelector('.wrap'), apps = ['tasksApp', 'schedApp', 'journalApp', 'monthsApp', 'gymApp'].map($), subs = ['g-main', 'g-past', 'g-res'].map($);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), E = { duration: 480, easing: 'cubic-bezier(.32,.72,0,1)' };
+  const top = () => apps.find(a => !a.hidden) || (!splash.hidden && !splash.classList.contains('out') ? splash : wrap), depth = e => e === splash ? 0 : e === wrap ? 1 : 2, sub = () => subs.find(x => !x.hidden) || subs[0];
+  let was = top(), in0 = sub(), end = null;
+  function push(from, to) {
+    if (end) end(); if (calm.matches || !to.animate) return;
+    const d = depth(to) >= depth(from) ? 1 : -1, root = document.documentElement, both = [from, to]; root.classList.add('pg-on', 'pg-seen'); both.forEach(e => e.classList.add('pg-move'));
+    const a = to.animate([{ transform: 'translateX(' + -100 * d + '%)' }, { transform: 'none' }], E), b = from.animate([{ transform: 'none' }, { transform: 'translateX(' + 100 * d + '%)' }], E);
+    const done = end = () => { if (end !== done) return; end = null; a.cancel(); b.cancel(); both.forEach(e => { e.classList.add('pg-still'); e.classList.remove('pg-move'); }); root.classList.remove('pg-on'); requestAnimationFrame(() => requestAnimationFrame(() => both.forEach(e => e.classList.remove('pg-still')))); }; a.onfinish = done; setTimeout(done, 700);
+  }
+  const look = () => {
+    const now = top(), s = sub(), from = was, old = in0; was = now; in0 = s;
+    if (now !== from) push(from, now);
+    // pages inside the workouts: only the one that comes in moves
+    else if (now === apps[4] && s !== old && !calm.matches && s.animate) s.animate([{ transform: 'translateX(' + (subs.indexOf(s) > subs.indexOf(old) ? -100 : 100) + '%)' }, { transform: 'none' }], E);
+  };
+  const eye = new MutationObserver(look); [splash, ...apps, ...subs].forEach(e => eye.observe(e, { attributes: true, attributeFilter: ['hidden', 'class'] }));
 })();
 </script>
 <!--food--><script>
