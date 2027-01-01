@@ -211,7 +211,7 @@
       bs.forEach(b => { b.hidden = false; b.addEventListener('click', () => { if (isFull()) { want(false); out.call(document); } else { want(true); enter(); } }); });
       ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, label));
       // it holds in every screen: Escape closes the open screen and not the full one, and after a reload the first click brings it back
-      const busy = () => [...document.querySelectorAll('#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp,.overlay')].some(x => !x.hidden);
+      const busy = () => [...document.querySelectorAll('#tasksApp,#schedApp,#journalApp,#monthsApp,#gymApp,#foodApp,.overlay')].some(x => !x.hidden);
       let held = false;
       window.addEventListener('keydown', e => { if (e.key !== 'Escape' || !isFull()) return; held = busy(); if (!held && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { want(false); out.call(document); } }, true);
       ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { if (isFull()) { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); } else if (!document.hidden && !held && !busy()) want(false); held = false; }));
