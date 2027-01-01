@@ -2591,7 +2591,8 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     set(); mq.addEventListener('change', set); new MutationObserver(set).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); })();
   function henBy(id) { return HEN.filter(function (h) { return h.id === id; })[0] || null; }
   function artId(h) { return h.id + (h.dm && h.dk ? '-d' : ''); }
-  function artUrl(h) { return 'art/' + (window.gibTouch() ? '' : 'h') + (window.gibTouch() || document.documentElement.hasAttribute('data-hen-blur') ? '' : '-') + (document.documentElement.hasAttribute('data-hen-blur') ? 'b-' : '') + artId(h) + '.webp'; }
+  // phones get the same sharp files as computers: the small ones were stretched to three times their size
+  function artUrl(h) { return 'art/h' + (document.documentElement.hasAttribute('data-hen-blur') ? 'b-' : '-') + artId(h) + '.webp'; }
   function henArt(h) { return 'art/t-' + artId(h) + '.webp'; }
   function figUrl(seed, h) { return 'art/f' + ((h && h.sh || '') + '/' + (h && h.hr || '')).replace(/[#\/]/g, '_') + '-' + seed + '.webp'; }
   var ICONS = 32, iconNow = 0;
