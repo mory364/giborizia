@@ -1933,6 +1933,18 @@ html:not(#_) #photos .compare .frame{border-radius:20px;box-shadow:none;height:a
 html:not(#_) #photos .compare select{-webkit-appearance:none;appearance:none;max-width:none;width:auto;border:none;background:none;box-shadow:none;padding:6px 8px;font:600 15px/1.2 var(--body);color:var(--ink);text-align:center;text-align-last:center;cursor:pointer}
 html:not(#_) #photos .cmp-del{display:grid;place-items:center;min-width:32px;height:32px;padding:0 4px;color:var(--muted);opacity:.6}
 html:not(#_) #photos .cmp-del.sure{color:var(--marker);opacity:1}
+/* a photo's date can be corrected under the picture */
+html:not(#_) #photos .ph-date-b{display:grid;place-items:center;min-width:32px;height:32px;padding:0 4px;border:none;background:none;box-shadow:none;color:var(--muted);opacity:.75;cursor:pointer}
+html:not(#_) #photos .ph-date-b[aria-expanded="true"]{color:var(--today);opacity:1}
+#photos .ph-date-b svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#photos .compare figure{align-content:start}#photos .ph-date{display:grid;gap:8px;padding:0 6px;min-width:0}#photos .ph-date[hidden]{display:none}
+#photos .ph-date input{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:600 16px var(--body);text-align:center;-webkit-appearance:none;appearance:none}
+#photos .ph-date input.bad{border-color:var(--marker)}
+#photos .ph-date div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+html:not(#_) #photos .ph-date button{min-height:38px;padding:5px 8px;border:none;border-radius:999px;background:var(--ios-fill);color:var(--ink);font:600 14px var(--body);cursor:pointer}
+html:not(#_) #photos .ph-date button.ok{background:var(--today);color:var(--on-accent)}
+/* nothing is written when all is saved; only a problem shows */
+:is(#note,#t-note,#s-note,#j-note,#g-note,#m-note):empty{display:none!important}
 #photos .cmp-del svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html:not(#_) #photos .ph-delta span{padding:0;background:none;font-size:26px;letter-spacing:-.02em}
 html:not(#_) #photos .goal-box{border:none;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:0;box-shadow:none;background:none;padding:12px 2px 0;gap:10px}
@@ -3375,7 +3387,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
         items.forEach(function () { dots.appendChild(document.createElement('i')); });
         f.appendChild(dots);
         var show = function (i) {
-          cur = i; pick[side[1]] = items[i].id; armed = null; if (zc) zc.reset(); var db = f.querySelector('.cmp-del'); if (db && db.face) db.face();
+          cur = i; pick[side[1]] = items[i].id; armed = null; if (zc) zc.reset(); var db = f.querySelector('.cmp-del'); if (db && db.face) db.face(); if (f.closeDate) f.closeDate();
           count.textContent = (i + 1) + '/' + n;
           Array.prototype.forEach.call(dots.children, function (d, j) { d.className = j === i ? 'on' : ''; });
           prev.disabled = i === 0; nxt.disabled = i === n - 1;
@@ -3408,6 +3420,29 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       });
       sel.addEventListener('change', function () { pick[side[1]] = opts[+sel.value].items[0].id; renderPhotos(); });
       cap.appendChild(sel);
+      if (!o.goal) {
+        // the date of the picture on show: kept as day.month, so it runs from October 2026 to today
+        var pid = function () { return items[n === 1 ? 0 : cur].id; };
+        var db2 = document.createElement('button'), row = document.createElement('div'), inp = document.createElement('input'), acts = document.createElement('div'), ok = document.createElement('button'), no = document.createElement('button');
+        db2.type = ok.type = no.type = 'button'; db2.className = 'ph-date-b'; db2.setAttribute('aria-label', 'עריכת תאריך התמונה'); db2.setAttribute('aria-expanded', 'false');
+        db2.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>';
+        row.className = 'ph-date'; row.hidden = true; inp.type = 'date'; inp.setAttribute('aria-label', 'התאריך החדש');
+        inp.min = '2026-10-01'; inp.max = isoOf(Math.min(today, Date.UTC(2027, 8, 30)));
+        ok.className = 'ok'; ok.textContent = 'שמירה'; no.textContent = 'ביטול';
+        acts.appendChild(ok); acts.appendChild(no); row.appendChild(inp); row.appendChild(acts);
+        var openRow = function (on) { row.hidden = !on; db2.setAttribute('aria-expanded', on ? 'true' : 'false'); inp.classList.remove('bad'); if (on) { inp.value = isoOf(keyTime(o.key)); phStat(''); } };
+        f.closeDate = function () { openRow(false); };
+        db2.addEventListener('click', function () { openRow(row.hidden); });
+        no.addEventListener('click', function () { openRow(false); phStat(''); });
+        ok.addEventListener('click', function () {
+          var v = inp.value, id = pid(), q = v.split('-');
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v < inp.min || v > inp.max) { inp.classList.add('bad'); phStat('אפשר לבחור תאריך מ־1.10.2026 ועד היום', true); return; }
+          var k = (+q[2]) + '.' + (+q[1]), ph = state.photos.filter(function (x) { return x.id === id; })[0];
+          if (!ph || ph.key === k) { openRow(false); return; }
+          ph.key = k; pick[side[1]] = id; persist(); renderPhotos(); phStat('התאריך עודכן');
+        });
+        cap.appendChild(db2); f.dateRow = row;
+      }
       if (assets && !o.goal) {
         var del = document.createElement('button'); del.type = 'button'; del.className = 'cmp-del';
         var cid = function () { return items[n === 1 ? 0 : cur].id; };
@@ -3423,7 +3458,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
         });
         cap.appendChild(del);
       }
-      f.appendChild(cap); cmp.appendChild(f);
+      f.appendChild(cap); if (f.dateRow) f.appendChild(f.dateRow); cmp.appendChild(f);
     });
     paintDelta(shownSides);
     // the frames take the shape of the pictures, so no empty bands stand above and below them
@@ -4258,10 +4293,10 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
         if (first) {
           first = false; ref = docRef; planLive = !snap.exists;
           if (!snap.exists) {
-            if (Object.keys(state.done).length || Object.keys(state.weights).length || Object.keys(state.notes).length || Object.keys(state.cal).length) persist(); else note('נשמר במכשיר');
+            if (Object.keys(state.done).length || Object.keys(state.weights).length || Object.keys(state.notes).length || Object.keys(state.cal).length) persist(); else note('');
             return;
           }
-          note('נשמר במכשיר');
+          note('');
         }
         if (snap.exists && !snap.metadata.hasPendingWrites && !writing) { var raw = snap.data(); state = clean(raw); planLive = true; planNew = false; applyPendingSteps(); writeLocal(); paint(); if (!raw.calReset2 || !raw.fdSeed1 || !raw.wipe1 || !raw.wipe2 || !raw.wipe3 || !raw.wRestore1 || !raw.wClear1) persist(); }
       }, function () { clearTimeout(slow); localOnly(); });
@@ -4620,7 +4655,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!ref) return;
     if (writing) { again = true; return; }
     writing = true;
-    ref.set({ days: state.days, dailyDone: state.dailyDone, piano: state.piano, guitar: state.guitar, prod: state.prod, order: state.order }).then(() => note('נשמר במכשיר'))
+    ref.set({ days: state.days, dailyDone: state.dailyDone, piano: state.piano, guitar: state.guitar, prod: state.prod, order: state.order }).then(() => note(''))
       .catch(e => note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true))
       .then(() => { writing = false; if (again) { again = false; persist(); } });
   }
@@ -4650,8 +4685,8 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       if (!snap.metadata || !snap.metadata.fromCache) clearTimeout(slow);
       if (first) {
         first = false; ref = docRef;
-        if (!snap.exists) { if (Object.keys(state.days).length || Object.keys(state.dailyDone).length || EXTRAS.some(e => state[e.id].length)) persist(); else note('נשמר במכשיר'); return; }
-        note('נשמר במכשיר');
+        if (!snap.exists) { if (Object.keys(state.days).length || Object.keys(state.dailyDone).length || EXTRAS.some(e => state[e.id].length)) persist(); else note(''); return; }
+        note('');
       }
       if (snap.exists && !(snap.metadata && snap.metadata.hasPendingWrites) && !writing) { state = clean(snap.data()); writeLocal(); render(); }
     }, () => { clearTimeout(slow); localOnly(); });
@@ -4738,7 +4773,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!ref) return;
     if (writing) { again = true; return; }
     writing = true;
-    ref.set({ cells: state.cells }).then(() => note('נשמר במכשיר'))
+    ref.set({ cells: state.cells }).then(() => note(''))
       .catch(e => note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true))
       .then(() => { writing = false; if (again) { again = false; persist(); } });
   }
@@ -4775,8 +4810,8 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       if (!snap.metadata || !snap.metadata.fromCache) clearTimeout(slow);
       if (first) {
         first = false; ref = docRef;
-        if (!snap.exists) { if (Object.keys(state.cells).length) persist(); else note('נשמר במכשיר'); return; }
-        note('נשמר במכשיר');
+        if (!snap.exists) { if (Object.keys(state.cells).length) persist(); else note(''); return; }
+        note('');
       }
       if (snap.exists && !(snap.metadata && snap.metadata.hasPendingWrites) && !writing) { state = clean(snap.data()); writeLocal(); fill(); }
     }, () => { clearTimeout(slow); localOnly(); });
@@ -4869,7 +4904,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     inflight[k] = true;
     const t = state.entries[k] || '';
     const p = t.trim() ? col.doc(k).set({ text: t, at: Date.now() }) : col.doc(k).delete();
-    p.then(() => { note('נשמר במכשיר'); if (k === cur && !timers[k] && !again[k]) setSaved(t.trim() ? 'נשמר' : ''); })
+    p.then(() => { note(''); if (k === cur && !timers[k] && !again[k]) setSaved(t.trim() ? 'נשמר' : ''); })
       .catch(e => { note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true); if (k === cur) setSaved('נשמר בדפדפן'); })
       .then(() => { inflight[k] = false; if (again[k]) { again[k] = false; save(k); } });
   }
@@ -5109,7 +5144,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       if (!synced && !(qs.metadata && qs.metadata.fromCache)) {
         synced = true;
         Object.keys(state.entries).forEach(k => { if (!(k in remote) && !timers[k] && !inflight[k]) { remote[k] = state.entries[k]; save(k); } });
-        note('נשמר במכשיר');
+        note('');
       }
       const merged = Object.assign({}, remote);
       Object.keys(timers).concat(Object.keys(inflight).filter(k => inflight[k])).forEach(k => { if (state.entries[k]) merged[k] = state.entries[k]; else delete merged[k]; });
@@ -5148,7 +5183,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!ref) return;
     if (writing) { again = true; return; }
     writing = true;
-    ref.set({ w: hist }).then(() => note('נשמר במכשיר'))
+    ref.set({ w: hist }).then(() => note(''))
       .catch(e => note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true))
       .then(() => { writing = false; if (again) { again = false; persist(); } });
   }
@@ -5323,7 +5358,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       if (!cached) clearTimeout(slow);
       if (snap.exists && !(snap.metadata && snap.metadata.hasPendingWrites) && !writing) hist = clean(snap.data());
       if (!ref && !cached) {
-        ref = docRef; note('נשמר במכשיר');
+        ref = docRef; note('');
         const ks = Object.keys(pending); ks.forEach(k => apply(k, pending[k])); pending = {};
         if (ks.length) persist();
       }
@@ -5366,7 +5401,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
     if (!ref) { heard(null); return; }
     if (writing) { again = true; return; }
     writing = true; let ok = true;
-    ref.set(JSON.parse(JSON.stringify(state))).then(() => note('נשמר במכשיר'))
+    ref.set(JSON.parse(JSON.stringify(state))).then(() => note(''))
       .catch(e => { ok = false; note(e && e.code === 'quota_exceeded' ? 'לא נשמר: אין מקום' : 'לא נשמר, נשמר רק בדפדפן הזה', true); })
       .then(() => { writing = false; if (again) { again = false; persist(); } else heard(ok); });
   }
@@ -5547,7 +5582,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
   const keepLog = () => { try { localStorage.setItem(LOGS, JSON.stringify({ log, dirty })); } catch (e) {} };
   function send(id) {
     if (!col) return; const tag = dirty[id], d = col.doc(id);
-    (log[id] ? d.set(JSON.parse(JSON.stringify(log[id]))) : d.delete()).then(() => { if (dirty[id] === tag) { delete dirty[id]; keepLog(); } note('נשמר במכשיר'); }).catch(() => note('האימון לא נשמר', true));
+    (log[id] ? d.set(JSON.parse(JSON.stringify(log[id]))) : d.delete()).then(() => { if (dirty[id] === tag) { delete dirty[id]; keepLog(); } note(''); }).catch(() => note('האימון לא נשמר', true));
   }
   function put(id, v) { const n = Object.assign({}, log); if (v) n[id] = v; else delete n[id]; log = cleanLog(n); dirty[id] = ++stamp; keepLog(); send(id); }
   function follow(c) {
@@ -5810,7 +5845,7 @@ window.GIB_HEN={"list":[{"id":"c-orig","n":"מקורי","bg":"#e8ebef","dk":0,"t
       const cached = snap.metadata && snap.metadata.fromCache, before = JSON.stringify(state);
       if (!cached) clearTimeout(slow);
       if (snap.exists && !(snap.metadata && snap.metadata.hasPendingWrites) && !writing) { state = clean(snap.data()); if (!ref) pending.forEach(f => f(state)); }
-      if (!ref && !cached) { ref = docRef; note('נשמר במכשיר'); const p = pending.length; pending = []; if (p) persist(); }
+      if (!ref && !cached) { ref = docRef; note(''); const p = pending.length; pending = []; if (p) persist(); }
       writeLocal();
       if (JSON.stringify(state) !== before) { if (typing()) stale = true; else render(); }
     }, () => { clearTimeout(slow); localOnly(); });
